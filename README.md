@@ -294,7 +294,7 @@ The full list, with every translation, is in `WinUIAppKit/Localization/Catalogs/
 | `catalog_dir` | The app's `<catalog>.json` files. Required |
 | `source_dirs` | Folders searched for keys. Default: the project's folder |
 | `english_keys` | `true` when the English text is the key, so each en-US value must equal its key. Keys the manifest uses (`ms-resource:Resources/<Key>`) are exempt and count as used; see [Packaging](#packaging) |
-| `extra_key_patterns` | Regexes with one group, for keys the code builds from constants |
+| `extra_key_patterns` | Regexes with one group, for keys the code builds from constants or sets on the app's own properties, such as `LabelKey\s*=\s*"([^"]+)"` for a control's `LabelKey` (escape its backslashes and quotes in the JSON). They run over C# and XAML, so the key counts whether it is set in code-behind or as `LabelKey="settings.mute"` in XAML. A XAML match is XML-decoded, and a markup extension such as `{x:Bind ...}` is skipped |
 | `unused_ok` | Key globs used by text matching rather than as literals |
 | `catalog_layout` | `"files"` (default): one `<catalog>.json` each. `"folders"`: `<catalog>/<area>.json` files, merged the way `UiText` merges them |
 
@@ -303,7 +303,7 @@ The check fails when:
 - a catalog's keys differ from en-US, a value is empty, a translation's `{{placeholders}}` differ (a plural form may leave out `{{count}}`), or any text has an em dash;
 - with `"folders"`, a key is defined in two area files of one catalog;
 - a plural key lacks one of its forms: `UiText.Plural("x", ...)` uses `x.one` and `x.other`, and both must exist;
-- code or XAML uses a key no catalog defines, or a catalog key is never used. It counts the literals at the top level of `UiText.Get`, `Format`, `Source` and `Plural` calls (literals inside nested parentheses are values, not keys), `Localize.SetX` calls, `l10n:Localize` attributes and the extra patterns;
+- code or XAML uses a key no catalog defines, or a catalog key is never used. It counts the literals at the top level of `UiText.Get`, `Format`, `Source` and `Plural` calls (literals inside nested parentheses are values, not keys), `Localize.SetX` calls, `l10n:Localize` attributes and the extra patterns in both C# and XAML;
 - the app defines a `kit.` key, or uses one the kit lacks;
 - the manifest's languages, or the catalog files on disk, differ from `build/languages.json`, or from en-US alone for an English-only app (LOC-3).
 

@@ -9,7 +9,10 @@ reads the `localization` block of the app's windows-build.json:
       "catalog_dir": "MyApp/Localization/Catalogs",   required: the app's <catalog>.json files
       "source_dirs": ["MyApp"],                        default: the folder of "project"
       "english_keys": false,                           true when the en-US text is the key (en-US value == key)
-      "extra_key_patterns": [],                        regexes with one group, for keys built in code
+      "extra_key_patterns": [],                        regexes with one group, run over .cs and .xaml files,
+                                                       for keys built in code or set on the app's own
+                                                       properties; XAML matches are XML-decoded, and a
+                                                       {markup extension} value is skipped
       "unused_ok": [],                                 key globs used by text matching, not literals
       "catalog_layout": "files"                        "files": <catalog>.json; "folders": <catalog>/<area>.json,
                                                        merged, and a key in two areas fails
@@ -38,6 +41,7 @@ import json
 import re
 import sys
 from pathlib import Path
+from xml.sax.saxutils import unescape as xml_entities
 
 KIT_ROOT = Path(__file__).resolve().parent.parent
 KIT_CATALOGS = KIT_ROOT / "WinUIAppKit" / "Localization" / "Catalogs"
@@ -65,6 +69,22 @@ def load_json(path: Path) -> dict:
 def unescape(literal: str) -> str:
     """A C# string literal's text (the escapes JSON shares with C#)."""
     return json.loads('"' + literal + '"')
+
+
+def xaml_value(value: str) -> str | None:
+    """
+    The key an XAML attribute value holds, or None when the value is a markup extension.
+
+    Entities are decoded (`&amp;` last, so `&amp;lt;` stays `&lt;`). A value starting with `{` is a
+    markup extension such as `{x:Bind ViewModel.Key}`, which XAML evaluates at run time, so it holds no
+    literal key; `{}` at the start is XAML's escape for a literal that begins with a brace.
+    """
+    text = xml_entities(value, {"&quot;": '"', "&apos;": "'"})
+    if text.startswith("{}"):
+        return text[2:]
+    if text.startswith("{"):
+        return None
+    return text
 
 
 def call_arguments(text: str, start: int) -> str:
@@ -121,6 +141,10 @@ def used_keys(dirs: list[Path], extra_patterns: list[str]) -> tuple[set[str], se
     Keys the code and XAML use: (certain, possible). Certain keys come from lookups (UiText.Get, Format,
     Source), Localize.SetX calls, XAML attached properties and the app's extra patterns, and must exist.
     Possible keys are dotted literals elsewhere; they only keep a catalog key from counting as unused.
+
+    The extra patterns run over C# and XAML alike, because an app's own key property (a control's
+    LabelKey, say) can be set in either; a match is read as a C# literal in .cs files and as an XML
+    attribute value in .xaml files.
     """
     certain: set[str] = set()
     possible: set[str] = set()
@@ -145,8 +169,14 @@ def used_keys(dirs: list[Path], extra_patterns: list[str]) -> tuple[set[str], se
                 certain.add(unescape(literal))
         possible.update(DOTTED_LITERAL.findall(text))
     for path in source_files(dirs, ".xaml"):
-        for value in XAML_KEY.findall(path.read_text(encoding="utf-8-sig")):
-            certain.add(value.replace("&quot;", '"').replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">"))
+        text = path.read_text(encoding="utf-8-sig")
+        values = XAML_KEY.findall(text)
+        for pattern in patterns:
+            values.extend(pattern.findall(text))
+        for value in values:
+            key = xaml_value(value)
+            if key is not None:
+                certain.add(key)
     return certain, possible
 
 
