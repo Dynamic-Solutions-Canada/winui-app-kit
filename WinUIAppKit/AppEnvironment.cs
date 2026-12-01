@@ -68,6 +68,21 @@ public static class AppEnvironment
         return DataDirectory(folderName);
     }
 
+    /// <summary>
+    /// Open a file with the app Windows associates with its type, such as Notepad for a .txt file. Works
+    /// for a file in a packaged app's read-only install folder, which other apps can read but not
+    /// change. A failure, such as no app registered for the type, is logged and otherwise ignored.
+    /// </summary>
+    /// <param name="path">Full path of an existing file.</param>
+    public static void OpenFile(string path)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+        }
+        catch (Exception ex) { Logger.Warn(ex, "Couldn't open file {Path}", path); }
+    }
+
     /// <summary>Open a folder in Explorer, creating it first so the window never errors.</summary>
     public static void OpenFolder(string path)
     {

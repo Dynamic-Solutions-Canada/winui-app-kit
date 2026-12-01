@@ -13,6 +13,8 @@ on:
       - 'scripts/store/**'
       - 'tests/store/fixtures/store-assets/**'
       - 'build/build-msix.ps1'
+      - 'build/notices.ps1'
+      - 'build/licences/**'
       - 'Xaml/CompileCheck/**'
   pull_request:
     paths:
@@ -21,6 +23,8 @@ on:
       - 'scripts/store/**'
       - 'tests/store/fixtures/store-assets/**'
       - 'build/build-msix.ps1'
+      - 'build/notices.ps1'
+      - 'build/licences/**'
       - 'Xaml/CompileCheck/**'
 
 permissions:
