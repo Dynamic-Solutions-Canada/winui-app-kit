@@ -22,7 +22,7 @@ Shared plumbing for small WinUI 3 desktop apps that live in the system tray: the
 | Shared XAML | `Styles.xaml`, `SettingsShell`, `AboutPage`, `AboutInfo`, `WindowChrome.SetUpSettingsWindow` | The family's page and card styles, the settings window shell with its fixed footer, and the About page with the standard cards; compiled by the app (see "Shared XAML") |
 | Shared XAML | `StartupSetting`, `ThemeSetting`, `LanguageSetting`, `ResetSetting` | The Settings page rows every app has: Start with Windows, App theme, Language and Reset settings |
 | App | `AppBootstrap`, `HostWindow` | Crash logging, then settings, then the hidden host window, in that order; the host is a 1x1 off-screen tool window that answers a second launch and runs the app's exit steps before WinUI's orderly shutdown (`Application.Exit`), also when Windows shuts down, restarts or signs out |
-| App | `AppEnvironment`, `SingleInstance` | Packaged or not, version, data folders, one running copy (bringing the first copy forward, with or without a host window) |
+| App | `AppEnvironment`, `SingleInstance` | Packaged or not, version, data folders, opening a folder or file for the user, one running copy (bringing the first copy forward, with or without a host window) |
 | Updates | `UpdateService`, `UpdateCheckResult`, `GitHubReleases` | The About page's "Check for updates": the Store's updates page when packaged, the app's GitHub Releases when not; never in the background |
 | Logging | `AppLogging` | Names the app's data folder for the shared NLog config (one log file per launch beside `settings.json`, named from its start time in UTC, keeping the current file and three older ones), and opens that folder for "Open logs folder" |
 
@@ -189,6 +189,7 @@ Shell.ContentFrame.Navigate(typeof(AboutPage), new AboutInfo
     PrivacyPolicy = new Uri("<the product's registered privacy URL>"),
     Updates = Updates,                            // the app's UpdateService; null hides the card
     SourceCode = source, Support = support, License = license,
+    ThirdPartyNotices = AboutInfo.BundledThirdPartyNotices,
 });
 ```
 
@@ -196,7 +197,7 @@ An app whose text is in `.resw` files (LOC-6) sets `Description = () => resource
 
 The version is the 4-part package version, marked "(unpackaged)" when the app runs unpackaged. A link with no target is hidden. "Open logs folder" opens the folder named in `AppLogging.UseDataFolder`.
 
-Set `ThirdPartyNotices` to the GitHub link of the file the [third-party notices](#third-party-notices) generator writes. Keep its path in a constant, `public const string NoticesPath = "MyApp/THIRD-PARTY-NOTICES.txt";`, build the link as `new Uri(source + "/blob/main/" + NoticesPath)`, and name the constant's file as `notices.about_source`, so `check:notices` fails if the path and the file ever part.
+Set `ThirdPartyNotices` to `AboutInfo.BundledThirdPartyNotices`, the [third-party notices](#third-party-notices) the kit's packaging writes into every package beside the app's executable. The link opens that file in the app Windows uses for text files (Notepad, unless the user chose another), reading it from the read-only install folder, so it needs no network and always matches the installed version. A file link is hidden when the file is missing, as in an unpackaged build that never went through the packaging; any other `ThirdPartyNotices` URI opens in the browser. `AppEnvironment.OpenFile` opens a file the same way for an app's own links.
 
 ### Settings page rows
 
@@ -408,36 +409,30 @@ Each locale's text is `heroHeadline` (and `heroSubline`) in `listings.json`. dev
 
 ### Third-party notices
 
-`scripts/generate-notices.py` writes the app's third-party notices from its NuGet restore graph (HYG-3). Apps run it from their repo root as two scripts, and put `check:notices` in `validate` after `format:check`, which restores the project:
-
-```json
-"generate:notices": "python3 external/winui-app-kit/scripts/generate-notices.py",
-"check:notices": "python3 external/winui-app-kit/scripts/generate-notices.py --check"
-```
+The packaging script writes the app's third-party notices into every package it builds, as `THIRD-PARTY-NOTICES.txt` at the package root (HYG-3, D-085), and the About page opens that file (see [About page](#about-page)). Nothing is committed: a committed copy went stale on every package update, so each Dependabot pull request failed until someone regenerated it by hand. The generator is `build/notices.ps1`; it runs after the app and its companions are published, so it lists exactly the packages that build restored, for that platform.
 
 It reads an optional `notices` block in `windows-build.json`. Most apps need none of it:
 
-| Key | Use |
+| Key | Meaning |
 | --- | --- |
-| `project` | The project whose packages ship. Default: the top-level `project` |
-| `output` | Where the notices go. Default: `THIRD-PARTY-NOTICES.txt` beside the project |
-| `product_name` | The name in the file's header. Default: `listing.product_name` |
-| `about_source` | The C# file defining `NoticesPath`, the repo-relative path the app builds its About link from. Optional; when set, the check holds the constant to the output path |
+| `project` | The project whose restore is read. Default: the top-level `project` |
+| `product_name` | The name in the file's heading. Default: `listing.product_name` |
 
-Every package in the app's graph and each `companions` project's (they ship in the same package) is listed with its version, licence, copyright and project link, except build tooling (names containing `BuildTools`, and the .NET runtime's own Native AOT and trimming compilers, ILCompiler and ILLink, whose output is the runtime itself), followed by each distinct licence text in full and a link to the .NET runtime's notices. An Apache-2.0 package's own NOTICE file is passed on too, as that licence requires. Licence texts the script knows are MIT, BSD-3-Clause and Apache-2.0 (the last kept verbatim in `scripts/licences/`). Include the output in the package as `Content`, so it ships with the app.
+Every package in the app's graph and each `companions` project's (they ship in the same package) is listed with its version, licence, copyright and project link, except build tooling (names containing `BuildTools`, and the .NET runtime's own Native AOT and trimming compilers, ILCompiler and ILLink, whose output is the runtime itself), followed by each distinct licence text in full and a link to the .NET runtime's notices. An Apache-2.0 package's own NOTICE file is passed on too, as that licence requires. Licence texts the generator knows are MIT, BSD-3-Clause and Apache-2.0, kept verbatim in `build/licences/`.
 
-`check:notices` fails when:
+The build fails when:
 
-- the committed file differs from what the generator writes now (run `generate:notices` and commit it);
-- a package declares no licence, names a licence file it doesn't contain, or uses an SPDX licence the script has no text for (add the text to `SPDX_TEXTS` in the kit);
-- a string in the project's C# code links to the app's own notices on GitHub (`/blob/<branch>/` or `/raw/<branch>/`, ending in the output's file name) but names another path, such as the About page's link. Links into another repository, such as the .NET runtime's notices, are skipped; the app's repository comes from its `origin` remote, and without one every such link is checked.
-- `about_source` is set and that file has no `NoticesPath = "..."` constant, or the constant isn't the output path.
+- a package's licence can't be shipped: an SPDX expression with no text in `build/licences/` (add the standard text to the kit), a licence file the package doesn't contain, or no licence at all;
+- a restore it reads is missing, or older than the package versions declared now (the kit's and the app's `Directory.Packages.props`), naming each package that moved;
+- the packed `.msix` has no `THIRD-PARTY-NOTICES.txt` at its root, or an empty one. For a `-StoreIdentity` bundle, the `.msix` inside it is checked.
 
-Both `generate:notices` and `check:notices` stop when the restore graph is older than the package versions declared now (the kit's and the app's `Directory.Packages.props`), naming each package that moved, so neither writes nor passes an old list. Restore again, with `npm run format:check`, then regenerate.
+So that a package with an unusable licence fails the pull request that adds it rather than the release build, apps run the same generator in `validate`, after `format:check`, which restores the project. It writes a preview to `.artifacts/THIRD-PARTY-NOTICES.txt`, inside the ignored `.artifacts/` folder; `--output <path>` writes it elsewhere in the repo. It runs PowerShell through `scripts/pwsh`, so on Linux without `pwsh` it uses the .NET SDK container:
 
-**After a kit pin bump**, run `npm run format:check` and then `npm run generate:notices`, and commit the notices with the bump. A bump that moves a shared package changes the list: v2.0.0's Windows App SDK 2.6.5 adds Microsoft.Windows.AI.MachineLearning and a newer WebView2, for example.
+```json
+"notices": "external/winui-app-kit/scripts/notices"
+```
 
-**Dependabot package updates** change the restore graph but not the notices, so `check:notices` fails on their pull requests. Redo the bump on main instead: change the version yourself, run `npm run generate:notices`, and commit both together, then close the Dependabot PR; history stays one commit per change. If you'd rather keep the PR, push a commit with the regenerated notices to its branch. Dependabot stops updating a PR once someone else has pushed to it, so comment `@dependabot recreate` if it needs rebuilding. Don't automate the regeneration in a workflow: a push made with the workflow token doesn't start the checks again, and generating runs the new package's build files with write access.
+Package updates, from Dependabot or a kit pin bump, need nothing else: the next package lists the new versions.
 
 ## Packaging
 
@@ -454,7 +449,7 @@ Both `generate:notices` and `check:notices` stop when the restore graph is older
 ```
 
 - **Companions:** each `companions` entry is another project in the same package, published self-contained for the same platform. `"builder": "msbuild"` builds it with Visual Studio's MSBuild instead of `dotnet` (a UWP XAML project, whose compiler ships only with Visual Studio), finding an installation with every component in `"requires"` and naming them when none has them. A nested array in `"requires"` lists alternatives, any one of which will do, for tools whose component id differs between Build Tools and the full Visual Studio: `[["Microsoft.VisualStudio.ComponentGroup.UWP.BuildTools", "Microsoft.VisualStudio.Workload.Universal"]]` finds the UWP XAML compiler in either, including GitHub's hosted Windows images. `"xaml": true` copies its compiled XAML (`.xbf`) beside it, keeping paths; both apps' XAML share the package's `ms-appx:///` namespace, so the companion keeps its XAML in a folder of its own, and a file that would replace one already in the layout fails the build. `"files"` lists what to copy (default everything), `"destination"` where, and `"remove"` what to drop.
-- **Steps:** it publishes the app self-contained, plus any `companions`, assembles the layout with the compiled XAML, stamps the manifest's version and identity, builds one `resources.pri` for every declared language, checks the manifest strings resolve in each, then packs and signs.
+- **Steps:** it publishes the app self-contained, plus any `companions`, writes the [third-party notices](#third-party-notices) from their restores, assembles the layout with the compiled XAML, stamps the manifest's version and identity, builds one `resources.pri` for every declared language, checks the manifest strings resolve in each, then packs, checks the package contains the notices, and signs.
 - **Deliverables:** every finished package is also copied to `.artifacts/packages/<version>/` under its LAYOUT-12 name, `<package_name>-<version>-windows-<arch>.msix`, or `<package_name>-<version>-windows-<arch>-store.msixbundle` for a `-StoreIdentity` build. The version is as written in the version file, so three parts for a release and four for a dev build, and a later build of the same version replaces the earlier copy. `package_output` keeps its own copy under the old name, which the Store workflow reads. Name `package_name` in PascalCase with no dots or spaces; any other name still builds, with a warning.
 - **Older packages:** after a build, packages of other versions (`<package_name>-<version>-<x64|ARM64>.msix` or `.msixbundle`) are removed from `package_output`, so after building both platforms it holds just the current pair to upload by hand. Their copies in `.artifacts/packages/` stay.
 - **Manifest strings:** each `ms-resource:Resources/<Key>` in the manifest is read from the `manifest_strings` catalogs. `check:l10n` counts those keys as used and exempts them from `english_keys`, since the manifest needs identifier keys, so an English-keyed app can keep `AppDescription` beside its English-text keys.

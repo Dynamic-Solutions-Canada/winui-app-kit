@@ -60,11 +60,34 @@ public sealed partial class AboutPage : Page
         ShowText();
     }
 
-    /// <summary>Show a link only when the app supplied its target.</summary>
-    private static void SetLink(HyperlinkButton link, Uri? target)
+    /// <summary>
+    /// Show a link only when the app supplied its target. A web link navigates itself. A file link,
+    /// such as the bundled third-party notices, opens the file through <see cref="AppEnvironment.OpenFile"/>,
+    /// because a HyperlinkButton cannot launch a file URI, and is hidden when the file is missing.
+    /// </summary>
+    private void SetLink(HyperlinkButton link, Uri? target)
     {
+        link.Click -= FileLink_Click;
+        if (target is { IsFile: true })
+        {
+            link.NavigateUri = null;
+            link.Tag = target.LocalPath;
+            link.Click += FileLink_Click;
+            link.Visibility = File.Exists(target.LocalPath) ? Visibility.Visible : Visibility.Collapsed;
+            return;
+        }
+
         link.NavigateUri = target;
         link.Visibility = target is null ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    /// <summary>Open the local file a link set up by <see cref="SetLink"/> points at.</summary>
+    private void FileLink_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is HyperlinkButton { Tag: string path })
+        {
+            AppEnvironment.OpenFile(path);
+        }
     }
 
     /// <summary>The text built in code, redrawn when the language changes.</summary>

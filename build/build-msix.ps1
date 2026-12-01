@@ -8,10 +8,12 @@
 
     1. Publishes the app self-contained, then any companion projects, and fails when the manifest's
        Windows App Runtime MinVersion is below the runtime the app restored (runtime-dependency.ps1).
+       Writes THIRD-PARTY-NOTICES.txt into the layout from those restores (notices.ps1).
     2. Assembles the layout: published files, compiled XAML, the stamped manifest, Images, extra folders.
     3. Builds one resources.pri for every declared language, including the manifest's translated
        strings from the app's JSON catalogs, and checks it.
-    4. Packs with makeappx (a bundle in Store-identity mode) and signs with signtool.
+    4. Packs with makeappx (a bundle in Store-identity mode), fails when the package lacks the
+       notices, and signs with signtool.
     5. Copies the package into .artifacts/packages/<version>/ under its LAYOUT-12 name
        (<package_name>-<version>-windows-<arch>[-store].<ext>) and removes older versions' packages
        from package_output. package_output keeps today's names, which the Store workflow reads.
@@ -53,6 +55,8 @@
       extra_folders              [{"source", "destination"}] copied into the layout.
       sign_embedded_executables  true to sign every .exe in the layout before packing.
       timestamp_url              RFC 3161 server.        Default: http://timestamp.digicert.com
+      notices                    {"project", "product_name"}: what the third-party notices read; see
+                                 notices.ps1. Defaults: the top-level project, listing.product_name.
 .EXAMPLE
     pwsh -File external/winui-app-kit/build/build-msix.ps1 -Platform x64 -NoSign
 #>
@@ -77,6 +81,8 @@ Set-StrictMode -Version Latest
 . (Join-Path $PSScriptRoot "runtime-dependency.ps1")
 # Finding Visual Studio's MSBuild for companions, and their "requires" alternatives, kept apart for the same reason.
 . (Join-Path $PSScriptRoot "visual-studio.ps1")
+# The third-party notices generator and the package check for its file (HYG-3), kept apart for the same reason.
+. (Join-Path $PSScriptRoot "notices.ps1")
 
 # ---------------------------------------------------------------------------------------------------
 # Helpers
@@ -341,6 +347,15 @@ foreach ($companion in @(Get-Setting $config "companions" @())) {
     }
 }
 
+# The third-party notices, generated from the restore graphs this build just used (the app's and every
+# companion's, since they ship in the same package) and written to the layout root, where the About
+# page opens them. Nothing is written to the source tree. A copy the app still ships as Content is
+# replaced, so the package never carries an out-of-date list.
+Write-Host "`n=== Writing the third-party notices ===" -ForegroundColor Cyan
+$noticesPath = Join-Path $layoutDir $NoticesFileName
+$noticesCount = Write-ThirdPartyNotices $RepoRoot $config $noticesPath
+Write-Host "  $($NoticesFileName): $noticesCount package(s)"
+
 # ---------------------------------------------------------------------------------------------------
 # Step 2: manifest, images and extra folders
 # ---------------------------------------------------------------------------------------------------
@@ -509,6 +524,13 @@ if ($StoreIdentity) {
     $packagePath = Join-Path $outputDir $msixName
     Invoke-Tool "makeappx pack" $makeappx @("pack", "/d", $layoutDir, "/p", $packagePath, "/o")
 }
+
+# The packed file, not the layout, is what ships: fail when it lacks the notices (a bundle through the
+# .msix packed into it).
+$packedPackage = if ($StoreIdentity) { Join-Path $bundleInput $msixName } else { $packagePath }
+$noticesError = Test-PackageNotices $packedPackage
+if ($noticesError) { throw $noticesError }
+Write-Host "  Package contains $NoticesFileName"
 
 if ($signCert) {
     Write-Host "`n=== Signing ===" -ForegroundColor Cyan

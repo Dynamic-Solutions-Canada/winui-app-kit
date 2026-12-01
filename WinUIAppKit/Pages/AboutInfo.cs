@@ -44,8 +44,26 @@ public sealed class AboutInfo
     /// <summary>The licence text.</summary>
     public Uri? License { get; init; }
 
-    /// <summary>Third-party notices, where the app ships them (HYG-3).</summary>
+    /// <summary>
+    /// Third-party notices (HYG-3): normally <see cref="BundledThirdPartyNotices"/>, the file the kit's
+    /// packaging writes into every package. A file URI opens that file in the app Windows uses for its
+    /// type, and the link is hidden when the file is missing (an unpackaged build that never ran the
+    /// packaging); any other URI opens in the browser.
+    /// </summary>
     public Uri? ThirdPartyNotices { get; init; }
+
+    /// <summary>
+    /// The notices file's name. The kit's packaging (<c>build/notices.ps1</c>) writes it at the package
+    /// root, beside the app's executable; the two change together.
+    /// </summary>
+    public const string NoticesFileName = "THIRD-PARTY-NOTICES.txt";
+
+    /// <summary>
+    /// The third-party notices the kit's packaging writes into the app's package, as a file URI beside
+    /// the app's executable: the install folder when packaged, the build output otherwise. Set
+    /// <see cref="ThirdPartyNotices"/> to this.
+    /// </summary>
+    public static Uri BundledThirdPartyNotices => new(System.IO.Path.Combine(AppContext.BaseDirectory, NoticesFileName));
 
     /// <summary>
     /// Product-specific cards, shown after the standard ones; they never replace them (UI-5). Each is

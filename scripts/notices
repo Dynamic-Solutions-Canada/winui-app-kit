@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+# Write a preview of an app's third-party notices (HYG-3, D-085) from its last restore, with the same
+# generator build/build-msix.ps1 runs when it packages the app (build/notices.ps1). Apps run it in
+# `validate` after `format:check`, which restores the project, as
+#   "notices": "external/winui-app-kit/scripts/notices"
+# so a package with no usable licence fails the pull request that adds it, not the release build.
+#
+# The file is a preview, never committed: each package writes its own copy into the MSIX. The default
+# output, .artifacts/THIRD-PARTY-NOTICES.txt, is inside the git-ignored .artifacts/ folder.
+#
+# Usage: scripts/notices [--output <repo-relative path>]
+#
+# The repo is the folder this runs in (npm sets it to the package root), never this script's own path.
+# PowerShell comes from scripts/pwsh: `pwsh` on PATH, otherwise the .NET SDK container, which sees the
+# repo at its working directory, so every path passed in is relative to the repo root.
+set -euo pipefail
+
+kit_scripts="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+repo_root="$(pwd)"
+output=".artifacts/THIRD-PARTY-NOTICES.txt"
+
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --output)
+            if [[ $# -lt 2 ]]; then
+                printf 'notices: --output needs a path\n' >&2
+                exit 2
+            fi
+            output="$2"
+            shift 2
+            ;;
+        *)
+            printf 'notices: unknown argument %s (only --output <path> is accepted)\n' "$1" >&2
+            exit 2
+            ;;
+    esac
+done
+
+if [[ ! -f "$repo_root/windows-build.json" ]]; then
+    printf 'notices: run this from a repo root that has windows-build.json (npm does this for package scripts); %s has none.\n' "$repo_root" >&2
+    exit 1
+fi
+if [[ "$output" = /* || "$output" == *..* ]]; then
+    printf 'notices: --output must be a path inside the repo: %s\n' "$output" >&2
+    exit 2
+fi
+
+# The kit's generator as a repo-relative path, so it resolves inside the SDK container too.
+kit_relative="$(realpath --relative-to="$repo_root" "$kit_scripts/..")"
+if [[ "$kit_relative" == ..* ]]; then
+    printf 'notices: the kit at %s is outside the repo at %s; the SDK container could not see it.\n' "$kit_scripts/.." "$repo_root" >&2
+    exit 1
+fi
+
+# Single quotes inside the PowerShell command are doubled, PowerShell's escape in a quoted string.
+kit_ps="${kit_relative//\'/\'\'}/build/notices.ps1"
+output_ps="${output//\'/\'\'}"
+exec "$kit_scripts/pwsh" -NoProfile -Command "
+    \$ErrorActionPreference = 'Stop'
+    Set-StrictMode -Version Latest
+    . (Join-Path (Get-Location).Path '$kit_ps')
+    \$config = Get-Content 'windows-build.json' -Raw -Encoding UTF8 | ConvertFrom-Json
+    \$count = Write-ThirdPartyNotices (Get-Location).Path \$config (Join-Path (Get-Location).Path '$output_ps')
+    Write-Output \"notices: wrote $output_ps (\$count packages)\"
+"
