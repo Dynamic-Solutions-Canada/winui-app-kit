@@ -6,7 +6,7 @@
 #
 # Projects are found by walking the tree, never listed by hand. Submodules under external/ are never
 # formatted here (KIT-8), and neither are scratch copies under .artifacts/, git worktrees under
-# .worktrees/ (each formats itself from its own checkout) or node_modules/.
+# .worktrees/ or .claude/worktrees/ (each formats itself from its own checkout) or node_modules/.
 #
 # One `dotnet format` pass can leave work for the next: inserting braces creates new whitespace to fix.
 # So a rewrite repeats until --verify-no-changes passes, at most MAX_PASSES times, and fails if the
@@ -32,7 +32,7 @@ fi
 
 mapfile -t projects < <(
     find . -name '*.csproj' \
-        -not -path './external/*' -not -path './.artifacts/*' -not -path './.worktrees/*' -not -path '*/node_modules/*' \
+        -not -path './external/*' -not -path './.artifacts/*' -not -path './.worktrees/*' -not -path './.claude/worktrees/*' -not -path '*/node_modules/*' \
         -not -path '*/bin/*' -not -path '*/obj/*' | sort
 )
 if [[ ${#projects[@]} -eq 0 ]]; then
