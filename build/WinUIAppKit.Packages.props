@@ -17,6 +17,8 @@
     <PackageVersion Include="Microsoft.WindowsAppSDK" Version="2.7.0" />
     <PackageVersion Include="NLog" Version="6.2.2" />
     <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.0" />
+    <!-- The ESPHome connection's encryption (WinUIAppKit/EspHome). -->
+    <PackageVersion Include="BouncyCastle.Cryptography" Version="2.7.0" />
     <!--
       Windows data protection for projects that compile in WinUIAppKit.Settings.ProtectedStore without
       the Windows Desktop framework: portable test harnesses and helper processes. The kit and the apps

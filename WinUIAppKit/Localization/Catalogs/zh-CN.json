@@ -48,5 +48,19 @@
   "kit.shortcut.no-key": "除修饰键外，还请按一个键。",
   "kit.shortcut.in-use": "这里的另一个快捷键已在使用该组合。请选择其他组合。",
   "kit.shortcut.reset": "恢复默认值",
-  "kit.shortcut.clear": "删除快捷键"
+  "kit.shortcut.clear": "删除快捷键",
+  "kit.home-assistant.desc": "Home Assistant 会在你的网络中将此电脑识别为 ESPHome 设备。Windows 必须将你的网络视为专用网络（设置 › 网络和 Internet）。",
+  "kit.home-assistant.key": "加密密钥",
+  "kit.home-assistant.key-hint": "Home Assistant 要求输入加密密钥时，请粘贴此密钥。",
+  "kit.home-assistant.copy-key": "复制密钥",
+  "kit.home-assistant.new-key": "新密钥",
+  "kit.home-assistant.connected": "已连接到 Home Assistant。",
+  "kit.home-assistant.failed": "无法启动连接。详细信息见日志。请关闭后再打开以重试。",
+  "kit.home-assistant.waiting": "正在等待 Home Assistant。此电脑会在“设置 › 设备与服务”中显示为已发现的 ESPHome 设备。",
+  "kit.home-assistant.new-key-question": "要创建新的加密密钥吗？",
+  "kit.home-assistant.new-key-body": "在你向 Home Assistant 提供新密钥之前，它将无法控制此电脑。设备及其实体会保留。",
+  "kit.home-assistant.public-title": "Home Assistant 无法通过公用网络连接",
+  "kit.home-assistant.public-message": "Windows 将“{{networks}}”视为公用网络，这会阻止 Home Assistant。请在网络设置中将网络配置文件类型改为“专用”。",
+  "kit.home-assistant.open-network-settings": "打开网络设置",
+  "kit.home-assistant.port": "正在端口 {{port}} 上侦听。如果 Home Assistant 没有自动找到此电脑，请使用此电脑的地址和此端口添加 ESPHome 设备。"
 }

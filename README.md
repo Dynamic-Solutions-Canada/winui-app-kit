@@ -21,7 +21,9 @@ Shared plumbing for small WinUI 3 desktop apps that live in the system tray: the
 | Localization | `SupportedLanguages`, `UiText`, `Localize`, `LocalizedMessage`, `TextCatalogs`, `TextLookup`, `PluralRules`, `TextFormat` | Interface text from per-language JSON catalogs embedded in the app (one file per language, or area files merged at load), chosen from the user's override or Windows' languages; plurals; a dependency-free core a companion process can link; XAML attached properties that relabel open windows live; messages stored as key plus values so they follow a language change; the kit's own translated shared labels (`kit.*`) |
 | Shared XAML | `Styles.xaml`, `SettingsShell`, `AboutPage`, `AboutInfo`, `WindowChrome.SetUpSettingsWindow` | The family's page and card styles, the settings window shell with its fixed footer, and the About page with the standard cards; compiled by the app (see "Shared XAML") |
 | Shared XAML | `StartupSetting`, `ThemeSetting`, `LanguageSetting`, `ResetSetting` | The Settings page rows every app has: Start with Windows, App theme, Language and Reset settings |
+| Shared XAML | `HomeAssistantSetting` | The Home Assistant row: the app's switch, the connection's status and port, the encryption key with Copy key and New key, and a warning while Windows treats a network as public (see "Home Assistant") |
 | Shortcuts | `Shortcut`, `ShortcutProblem`, `GlobalShortcuts`, `ShortcutRecorder` | Global keyboard shortcuts: the rules a shortcut must pass, registering a named set on the host window and hearing presses, and the record-a-shortcut control for a Settings page |
+| Home Assistant | `EspHomeHost`, `IEspHomeEntitySource`, `EspHomeHostOptions`, `EspHomeStatus`, the `EspHome*` entity and state records, `PublicNetworks` | Presents the app to Home Assistant as an ESPHome device, discovered over mDNS and encrypted with a key the user pastes in: selects, switches, numbers, buttons, sensors and binary sensors, with the pairing kept in the app's protected store |
 | App | `AppBootstrap`, `HostWindow` | Crash logging, then settings, then the hidden host window, in that order; the host is a 1x1 off-screen tool window that answers a second launch and runs the app's exit steps before WinUI's orderly shutdown (`Application.Exit`), also when Windows shuts down, restarts or signs out |
 | App | `AppEnvironment`, `SingleInstance` | Packaged or not, version, data folders, opening a folder or file for the user, one running copy (bringing the first copy forward, with or without a host window) |
 | Updates | `UpdateService`, `UpdateCheckResult`, `GitHubReleases` | The About page's "Check for updates": the Store's updates page when packaged, the app's GitHub Releases when not; never in the background |
@@ -537,6 +539,63 @@ NextRecorder.Changed += value => { settings.NextShortcut = value; Save(); ApplyS
 ```
 
 The recorder shows its own prompt and problems under the button, in the kit's shared labels (`kit.shortcut.*`). The label, the note under the setting (what the shortcuts do, and that another app holds one) and the settings fields are the app's.
+
+## Home Assistant
+
+`WinUIAppKit.EspHome` lets Home Assistant control an app: the PC shows up in Home Assistant's built-in ESPHome integration as a device with the app's entities, with no MQTT broker or add-on. It follows one convention in every app:
+
+- **Off by default.** The user turns it on in Settings; nothing listens or is advertised until then.
+- **Always encrypted.** Every connection uses ESPHome's Noise encryption with a 32-byte key the user pastes into Home Assistant; there is no plaintext mode. The key and the device id live in the app's `ProtectedStore` (SEC-1), never in `settings.json`, so the device id survives "Reset settings" and is never cloned to another PC. A new key keeps the device and its entities in Home Assistant.
+- **A port per app, never "port in use".** Several apps can run on one PC, so each has its own preferred port from the family's block, 6720 to 6729 (TRAY-12, D-136 in app-standards; none uses ESPHome's default 6053, which other ESPHome tools on a PC expect). The host tries the port it used last, then the preferred one, then any free port Windows picks, binds it exclusively, and saves the one it got with the pairing. Home Assistant follows a change through the advertisement; show `Port` on the Settings page ("Listening on port N") for a user whose Home Assistant can't see the advertisement (another subnet) or who added the device by hand.
+- **Fixed English entity names.** Home Assistant builds entity ids from the names, so a translated name would become a new entity after a language change. Keys never change either.
+- **Private networks only.** The package's firewall rule opens the port on private and domain networks. Show `PublicNetworks.Find()` (off the UI thread) on the Settings page, so the user knows why Home Assistant can't connect.
+
+The app implements `IEspHomeEntitySource` (its entities, their states, and the commands it handles; called on the UI thread), and creates one `EspHomeHost`:
+
+```csharp
+var options = new EspHomeHostOptions(Credentials, "home-assistant", "myapp", "MyApp", "Dynamic Solutions", PreferredPort: 6729);
+_homeAssistant = new EspHomeHost(DispatcherQueue, options, new MyAppEntities(engine));
+_homeAssistant.StatusChanged += () => SettingsPage?.ShowHomeAssistantStatus();
+_host.AddExitStep("stop the Home Assistant connection", _homeAssistant.Dispose);
+
+_homeAssistant.SetEnabled(settings.HomeAssistant);    // at start, and when the setting changes
+engine.Changed += _homeAssistant.Refresh;              // whenever anything an entity shows may have changed
+```
+
+On the Settings page, put the shared row in a card under the app's own "Home Assistant" header. It applies the switch through the host, shows the status, port and key, asks before New key, and warns while a network is public; the app only saves the setting:
+
+```xml
+<Border Style="{StaticResource CardBorderStyle}">
+    <kitc:HomeAssistantSetting x:Name="HomeAssistantRow" />
+</Border>
+```
+
+```csharp
+HomeAssistantRow.Host = MainWindow.HomeAssistant;
+HomeAssistantRow.Window = SettingsWindow.GetCurrent();
+HomeAssistantRow.Header = () => UiText.Get("Let Home Assistant control MyApp");   // the switch's label, in the app's words
+HomeAssistantRow.IsOn = Settings.HomeAssistant;
+HomeAssistantRow.EnabledChanged += on => { Settings.HomeAssistant = on; Save(); };
+```
+
+`Refresh` sends changed states at once. When the entity list changes (a select's options, an entity added), it waits for edits to pause for 3 seconds, then makes Home Assistant reconnect to read the new list, which takes it about 5 seconds. After every command the host sends that entity's real state back, so a command the app ignores or adjusts (a value out of range, a control that is locked) shows Home Assistant what really happened. `Status` (`Off`, `Waiting`, `Connected`, `Failed`), `Key` and `Port` are for the Settings page, with `NewKey()` behind its "New key" button.
+
+The node name is the app's prefix and the PC's name (`myapp-office-pc`); the device is named after the product. Every value in `EspHomeHostOptions` is permanent once shipped: changing the store, its name or the prefix makes Home Assistant see a new device.
+
+The package needs a firewall rule for the block and Windows' dynamic range, where a fallback port lands. It is scoped to the app's own executable, so it opens nothing for other programs:
+
+```xml
+<Extensions>
+  <desktop2:Extension Category="windows.firewallRules">
+    <desktop2:FirewallRules Executable="MyApp.exe">
+      <desktop2:Rule Direction="in" IPProtocol="TCP" Profile="domainAndPrivate" LocalPortMin="6720" LocalPortMax="6729" />
+      <desktop2:Rule Direction="in" IPProtocol="TCP" Profile="domainAndPrivate" LocalPortMin="49152" LocalPortMax="65535" />
+    </desktop2:FirewallRules>
+  </desktop2:Extension>
+</Extensions>
+```
+
+Parts of `EspHome/` are adapted from windows-bt-proxy-for-ha, whose MIT licence the kit copies into every app's output as `LICENSE-windows-bt-proxy-for-ha.txt`. The protocol harness (`tests/WinUIAppKit.EspHome.Tests`) runs in `npm test`; `npm run test:interop` runs Home Assistant's own client library against the server in Docker, after any change under `WinUIAppKit/EspHome`.
 
 ## Starting a resident app
 

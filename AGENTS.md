@@ -18,6 +18,7 @@ The kit owns the plumbing below and nothing else: no app's pages, settings field
 | Settings file and credentials | `WinUIAppKit/Settings/` |
 | Start with Windows | `WinUIAppKit/Startup/` |
 | Global keyboard shortcuts (rules, registration) and their recorder control | `WinUIAppKit/Shortcuts/`, `Xaml/Settings/ShortcutRecorder.xaml` |
+| Home Assistant control over ESPHome's native API (server, Noise encryption, mDNS, pairing, host) | `WinUIAppKit/EspHome/`, tested by `tests/WinUIAppKit.EspHome.Tests/` and `tests/WinUIAppKit.EspHome.Interop/` |
 | Theme switching | `WinUIAppKit/Theming/` |
 | Localization mechanism and the kit's own shared labels | `WinUIAppKit/Localization/`, catalogs in `WinUIAppKit/Localization/Catalogs/` |
 | Update check | `WinUIAppKit/Updates/` |
@@ -54,6 +55,7 @@ The kit owns the plumbing below and nothing else: no app's pages, settings field
 | `npm run validate` | The gate CI runs on Linux: `format:check` (whitespace, `.editorconfig` style and analyzers, every project including the test harnesses, through the shared `scripts/format`), `check:gitignore`, `check:l10n` (the kit's catalogs against its code, through the same script apps run) and `test` | That anything compiles for Windows |
 | `npm run format` | Rewrites files to the `.editorconfig` style | Anything; review the diff |
 | `npm run verify` | The library and the shared XAML compile for x64 and ARM64 in Release (warnings are errors), by building `Xaml/CompileCheck` through the shared Windows build tooling | Behaviour; needs the Windows build host |
+| `npm run test:interop` | Home Assistant's own ESPHome client (aioesphomeapi, in Docker) works with the kit's ESPHome server | Discovery (mDNS), the firewall rule or anything on Windows; run it after changing `WinUIAppKit/EspHome` |
 | `npm test` | Every portable harness under `tests/` passes (each has a README saying what it proves); the devkit-tools test needs Node and network on its first run | Windows-only behaviour: DPAPI, packaged paths, windows |
 
 `scripts/dotnet` uses the host .NET SDK when there is one, otherwise the SDK container matching `global.json` (Docker needed). The same Windows compile runs in CI (`windows-compile`). Release and CI builds treat warnings as errors, and so does every app's Release build of the kit, so keep the kit warning-free.

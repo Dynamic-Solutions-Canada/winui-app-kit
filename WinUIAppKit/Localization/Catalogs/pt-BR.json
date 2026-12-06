@@ -48,5 +48,19 @@
   "kit.shortcut.no-key": "Pressione uma tecla além do modificador.",
   "kit.shortcut.in-use": "Outro atalho aqui já usa essa combinação. Escolha outra.",
   "kit.shortcut.reset": "Restaurar o padrão",
-  "kit.shortcut.clear": "Remover o atalho"
+  "kit.shortcut.clear": "Remover o atalho",
+  "kit.home-assistant.desc": "O Home Assistant encontra este PC na sua rede como um dispositivo ESPHome. O Windows precisa tratar sua rede como privada (Configurações › Rede e Internet).",
+  "kit.home-assistant.key": "Chave de criptografia",
+  "kit.home-assistant.key-hint": "Quando o Home Assistant pedir a chave de criptografia, cole esta.",
+  "kit.home-assistant.copy-key": "Copiar chave",
+  "kit.home-assistant.new-key": "Nova chave",
+  "kit.home-assistant.connected": "Conectado ao Home Assistant.",
+  "kit.home-assistant.failed": "Não foi possível iniciar a conexão. O log tem os detalhes. Desative e ative de novo para tentar outra vez.",
+  "kit.home-assistant.waiting": "Aguardando o Home Assistant. Lá, este PC aparece como dispositivo ESPHome descoberto em Configurações › Dispositivos e serviços.",
+  "kit.home-assistant.new-key-question": "Criar uma nova chave de criptografia?",
+  "kit.home-assistant.new-key-body": "O Home Assistant deixa de funcionar com este PC até você informar a nova chave. O dispositivo e as entidades continuam como estão.",
+  "kit.home-assistant.public-title": "O Home Assistant não consegue se conectar em uma rede pública",
+  "kit.home-assistant.public-message": "O Windows trata \"{{networks}}\" como rede pública, o que bloqueia o Home Assistant. Altere o tipo de perfil de rede para Privada nas configurações de rede.",
+  "kit.home-assistant.open-network-settings": "Abrir configurações de rede",
+  "kit.home-assistant.port": "Escutando na porta {{port}}. Se o Home Assistant não encontrar este PC sozinho, adicione um dispositivo ESPHome com o endereço deste PC e esta porta."
 }

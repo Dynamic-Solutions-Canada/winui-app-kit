@@ -15,6 +15,8 @@
     <Platforms>x64;ARM64</Platforms>
     <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- EspHome/DnsSdAdvertiser.cs passes pointers to Windows' DNS-SD API. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <!-- Public members must be documented (CS1591 is a warning); only Interop/NativeMethods.cs opts out. -->
   </PropertyGroup>
 
@@ -35,5 +37,16 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.WindowsAppSDK" />
     <PackageReference Include="NLog" />
+    <!-- X25519 and ChaCha20-Poly1305 for the ESPHome connection's encryption (EspHome/Noise*.cs): .NET 10 has no
+         X25519, and its ChaCha20Poly1305 needs a newer Windows build than the kit's floor. -->
+    <PackageReference Include="BouncyCastle.Cryptography" />
+  </ItemGroup>
+
+  <!-- The MIT licence of windows-bt-proxy-for-ha, which parts of EspHome/ are adapted from, shipped in each app's package. -->
+  <ItemGroup>
+    <None Remove="EspHome\LICENSE-windows-bt-proxy-for-ha.txt" />
+    <Content Include="EspHome\LICENSE-windows-bt-proxy-for-ha.txt" Link="LICENSE-windows-bt-proxy-for-ha.txt">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
   </ItemGroup>
 </Project>

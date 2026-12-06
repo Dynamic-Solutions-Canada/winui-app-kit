@@ -48,5 +48,19 @@
   "kit.shortcut.no-key": "修飾キーに加えて、キーも押してください。",
   "kit.shortcut.in-use": "その組み合わせは、ここで別のショートカットに使われています。別の組み合わせを選んでください。",
   "kit.shortcut.reset": "既定に戻す",
-  "kit.shortcut.clear": "ショートカットを削除"
+  "kit.shortcut.clear": "ショートカットを削除",
+  "kit.home-assistant.desc": "Home Assistant は、ネットワーク上のこの PC を ESPHome デバイスとして検出します。Windows でネットワークをプライベートとして扱う必要があります ([設定] › [ネットワークとインターネット])。",
+  "kit.home-assistant.key": "暗号化キー",
+  "kit.home-assistant.key-hint": "Home Assistant で暗号化キーを求められたら、このキーを貼り付けてください。",
+  "kit.home-assistant.copy-key": "キーをコピー",
+  "kit.home-assistant.new-key": "新しいキー",
+  "kit.home-assistant.connected": "Home Assistant に接続しました。",
+  "kit.home-assistant.failed": "接続を開始できませんでした。詳細はログにあります。オフにしてからオンに戻すと再試行します。",
+  "kit.home-assistant.waiting": "Home Assistant を待っています。この PC は、[設定] › [デバイスとサービス] に検出された ESPHome デバイスとして表示されます。",
+  "kit.home-assistant.new-key-question": "新しい暗号化キーを作成しますか?",
+  "kit.home-assistant.new-key-body": "新しいキーを Home Assistant に入力するまで、Home Assistant からこの PC を操作できなくなります。デバイスとエンティティはそのまま残ります。",
+  "kit.home-assistant.public-title": "パブリック ネットワークでは Home Assistant に接続できません",
+  "kit.home-assistant.public-message": "Windows は「{{networks}}」をパブリック ネットワークとして扱っているため、Home Assistant がブロックされます。ネットワークの設定で、ネットワーク プロファイルの種類を [プライベート] に変更してください。",
+  "kit.home-assistant.open-network-settings": "ネットワークの設定を開く",
+  "kit.home-assistant.port": "ポート {{port}} で待ち受けています。Home Assistant がこの PC を自動で見つけられない場合は、この PC のアドレスとこのポートで ESPHome デバイスを追加してください。"
 }

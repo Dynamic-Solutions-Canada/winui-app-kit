@@ -38,6 +38,15 @@
       <Link>WinUIAppKit\ShortcutRecorder.xaml.cs</Link>
     </Compile>
 
+    <!-- The Home Assistant row (Home Assistant in the README). -->
+    <Page Include="$(MSBuildThisFileDirectory)Settings\HomeAssistantSetting.xaml">
+      <Link>WinUIAppKit\HomeAssistantSetting.xaml</Link>
+    </Page>
+    <Compile Include="$(MSBuildThisFileDirectory)Settings\HomeAssistantSetting.xaml.cs">
+      <DependentUpon>HomeAssistantSetting.xaml</DependentUpon>
+      <Link>WinUIAppKit\HomeAssistantSetting.xaml.cs</Link>
+    </Compile>
+
     <!-- The "Start with Windows" row (UI-4, TRAY-10). -->
     <Page Include="$(MSBuildThisFileDirectory)Settings\StartupSetting.xaml">
       <Link>WinUIAppKit\StartupSetting.xaml</Link>

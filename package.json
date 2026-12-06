@@ -9,6 +9,7 @@
     "test": "scripts/run-tests",
     "validate": "npm run format:check && npm run check:gitignore && npm run check:l10n && npm test",
     "check:gitignore": "scripts/check-gitignore",
-    "check:l10n": "python3 scripts/check-localization.py --kit"
+    "check:l10n": "python3 scripts/check-localization.py --kit",
+    "test:interop": "tests/WinUIAppKit.EspHome.Interop/run-interop.sh"
   }
 }

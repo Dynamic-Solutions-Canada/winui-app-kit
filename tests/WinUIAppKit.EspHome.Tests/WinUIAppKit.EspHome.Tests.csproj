@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Portable harness for the ESPHome native API core (TEST-2). It links the protocol files, which have no WinUI or
+    Windows-only code, so it runs on Linux; the host, the pairing, mDNS advertising and the network checks need
+    Windows and are not linked.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="../../WinUIAppKit/EspHome/ApiMessages.cs" Link="Linked/ApiMessages.cs" />
+    <Compile Include="../../WinUIAppKit/EspHome/EntityList.cs" Link="Linked/EntityList.cs" />
+    <Compile Include="../../WinUIAppKit/EspHome/EspHomeConnection.cs" Link="Linked/EspHomeConnection.cs" />
+    <Compile Include="../../WinUIAppKit/EspHome/EspHomeDevice.cs" Link="Linked/EspHomeDevice.cs" />
+    <Compile Include="../../WinUIAppKit/EspHome/EspHomeServer.cs" Link="Linked/EspHomeServer.cs" />
+    <Compile Include="../../WinUIAppKit/EspHome/NoiseCipher.cs" Link="Linked/NoiseCipher.cs" />
+    <Compile Include="../../WinUIAppKit/EspHome/NoiseHandshake.cs" Link="Linked/NoiseHandshake.cs" />
+    <Compile Include="../../WinUIAppKit/EspHome/NoiseTransport.cs" Link="Linked/NoiseTransport.cs" />
+    <Compile Include="../../WinUIAppKit/EspHome/ProtoWire.cs" Link="Linked/ProtoWire.cs" />
+  </ItemGroup>
+
+  <!-- Versions come from build/WinUIAppKit.Packages.props. -->
+  <ItemGroup>
+    <PackageReference Include="BouncyCastle.Cryptography" />
+    <PackageReference Include="NLog" />
+  </ItemGroup>
+</Project>

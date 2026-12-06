@@ -48,5 +48,19 @@
   "kit.shortcut.no-key": "Press a key as well as the modifier.",
   "kit.shortcut.in-use": "Another shortcut here already uses that combination. Choose a different one.",
   "kit.shortcut.reset": "Restore the default",
-  "kit.shortcut.clear": "Remove the shortcut"
+  "kit.shortcut.clear": "Remove the shortcut",
+  "kit.home-assistant.desc": "Home Assistant finds this PC on your network as an ESPHome device. Windows must treat your network as private (Settings, Network & internet).",
+  "kit.home-assistant.key": "Encryption key",
+  "kit.home-assistant.key-hint": "When Home Assistant asks for the encryption key, paste this one.",
+  "kit.home-assistant.copy-key": "Copy key",
+  "kit.home-assistant.new-key": "New key",
+  "kit.home-assistant.connected": "Connected to Home Assistant.",
+  "kit.home-assistant.failed": "Couldn’t start the connection. The log has the details. Turn this off and on again to retry.",
+  "kit.home-assistant.waiting": "Waiting for Home Assistant. It shows this PC as a discovered ESPHome device under Settings, Devices & services.",
+  "kit.home-assistant.new-key-question": "Make a new encryption key?",
+  "kit.home-assistant.new-key-body": "Home Assistant stops working with this PC until you give it the new key. The device and its entities stay as they are.",
+  "kit.home-assistant.public-title": "Home Assistant can’t connect on a public network",
+  "kit.home-assistant.public-message": "Windows treats \"{{networks}}\" as public, which blocks Home Assistant. Change the network profile type to Private in network settings.",
+  "kit.home-assistant.open-network-settings": "Open network settings",
+  "kit.home-assistant.port": "Listening on port {{port}}. If Home Assistant doesn’t find this PC by itself, add an ESPHome device with this PC’s address and this port."
 }

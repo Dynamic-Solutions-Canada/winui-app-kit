@@ -48,5 +48,19 @@
   "kit.shortcut.no-key": "Drücke zusätzlich zu Strg, Alt, Umschalt oder Windows eine weitere Taste.",
   "kit.shortcut.in-use": "Eine andere Tastenkombination hier nutzt diese Kombination bereits. Wähle eine andere.",
   "kit.shortcut.reset": "Standard wiederherstellen",
-  "kit.shortcut.clear": "Tastenkombination entfernen"
+  "kit.shortcut.clear": "Tastenkombination entfernen",
+  "kit.home-assistant.desc": "Home Assistant findet diesen PC in deinem Netzwerk als ESPHome-Gerät. Windows muss dein Netzwerk als privat behandeln (Einstellungen › Netzwerk und Internet).",
+  "kit.home-assistant.key": "Verschlüsselungsschlüssel",
+  "kit.home-assistant.key-hint": "Wenn Home Assistant nach dem Verschlüsselungsschlüssel fragt, füge diesen ein.",
+  "kit.home-assistant.copy-key": "Schlüssel kopieren",
+  "kit.home-assistant.new-key": "Neuer Schlüssel",
+  "kit.home-assistant.connected": "Mit Home Assistant verbunden.",
+  "kit.home-assistant.failed": "Die Verbindung konnte nicht gestartet werden. Details stehen im Protokoll. Zum erneuten Versuch aus- und wieder einschalten.",
+  "kit.home-assistant.waiting": "Warte auf Home Assistant. Dort erscheint dieser PC als gefundenes ESPHome-Gerät unter Einstellungen › Geräte & Dienste.",
+  "kit.home-assistant.new-key-question": "Neuen Verschlüsselungsschlüssel erstellen?",
+  "kit.home-assistant.new-key-body": "Home Assistant kann diesen PC erst wieder steuern, wenn du dort den neuen Schlüssel eingibst. Gerät und Entitäten bleiben erhalten.",
+  "kit.home-assistant.public-title": "Home Assistant kann sich in einem öffentlichen Netzwerk nicht verbinden",
+  "kit.home-assistant.public-message": "Windows behandelt „{{networks}}“ als öffentliches Netzwerk, und das blockiert Home Assistant. Ändere den Netzwerkprofiltyp in den Netzwerkeinstellungen auf „Privat“.",
+  "kit.home-assistant.open-network-settings": "Netzwerkeinstellungen öffnen",
+  "kit.home-assistant.port": "Wartet auf Port {{port}}. Findet Home Assistant diesen PC nicht von selbst, füge ein ESPHome-Gerät mit der Adresse dieses PCs und diesem Port hinzu."
 }

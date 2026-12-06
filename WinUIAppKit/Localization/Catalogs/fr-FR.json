@@ -48,5 +48,19 @@
   "kit.shortcut.no-key": "Appuyez sur une touche en plus du modificateur.",
   "kit.shortcut.in-use": "Un autre raccourci ici utilise déjà cette combinaison. Choisissez-en une autre.",
   "kit.shortcut.reset": "Rétablir la valeur par défaut",
-  "kit.shortcut.clear": "Supprimer le raccourci"
+  "kit.shortcut.clear": "Supprimer le raccourci",
+  "kit.home-assistant.desc": "Home Assistant trouve ce PC sur votre réseau comme appareil ESPHome. Windows doit traiter votre réseau comme privé (Paramètres › Réseau et Internet).",
+  "kit.home-assistant.key": "Clé de chiffrement",
+  "kit.home-assistant.key-hint": "Quand Home Assistant demande la clé de chiffrement, collez celle-ci.",
+  "kit.home-assistant.copy-key": "Copier la clé",
+  "kit.home-assistant.new-key": "Nouvelle clé",
+  "kit.home-assistant.connected": "Connecté à Home Assistant.",
+  "kit.home-assistant.failed": "Impossible de démarrer la connexion. Le journal contient les détails. Désactivez puis réactivez pour réessayer.",
+  "kit.home-assistant.waiting": "En attente de Home Assistant. Ce PC y apparaît comme appareil ESPHome découvert dans Paramètres › Appareils et services.",
+  "kit.home-assistant.new-key-question": "Créer une nouvelle clé de chiffrement ?",
+  "kit.home-assistant.new-key-body": "Home Assistant ne fonctionnera plus avec ce PC tant que vous ne lui aurez pas donné la nouvelle clé. L’appareil et ses entités sont conservés.",
+  "kit.home-assistant.public-title": "Home Assistant ne peut pas se connecter sur un réseau public",
+  "kit.home-assistant.public-message": "Windows considère « {{networks}} » comme un réseau public, ce qui bloque Home Assistant. Choisissez le type de profil réseau Privé dans les paramètres réseau.",
+  "kit.home-assistant.open-network-settings": "Ouvrir les paramètres réseau",
+  "kit.home-assistant.port": "À l’écoute sur le port {{port}}. Si Home Assistant ne trouve pas ce PC tout seul, ajoutez un appareil ESPHome avec l’adresse de ce PC et ce port."
 }
