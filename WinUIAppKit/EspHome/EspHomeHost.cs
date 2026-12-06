@@ -346,19 +346,36 @@ public sealed class EspHomeHost : IDisposable
         _server?.Relist();
     }
 
-    /// <summary>Takes the source's states as the snapshot for new subscribers, and sends each changed one.</summary>
+    /// <summary>
+    /// Sends each changed state, and keeps the snapshot new subscribers get. While a relist is pending, a select may
+    /// pick an option the list Home Assistant has doesn't contain yet (a renamed setup, a device just added); Home
+    /// Assistant would show that select as unknown, so its last valid state is kept until the relist sends the new one.
+    /// </summary>
     private void PublishStates()
     {
-        var states = _source.States;
-        _device.States = states;
-        foreach (var state in states)
+        var shown = new List<EspHomeState>();
+        foreach (var state in _source.States)
         {
+            if (!_listed.Shows(state))
+            {
+                // Held back until the relist; new subscribers get what was last sent, or nothing.
+                if (_published.TryGetValue(state.Key, out var held))
+                {
+                    shown.Add(held);
+                }
+
+                continue;
+            }
+
+            shown.Add(state);
             if (!_published.TryGetValue(state.Key, out var last) || last != state)
             {
                 _published[state.Key] = state;
                 _server?.Publish(state);
             }
         }
+
+        _device.States = shown;
     }
 
     /// <summary>

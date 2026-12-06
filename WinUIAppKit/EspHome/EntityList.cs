@@ -25,6 +25,22 @@ internal sealed class EntityList
     /// <summary>Takes a copy of <paramref name="entities"/>.</summary>
     public static EntityList From(IEnumerable<EspHomeEntity> entities) => new(entities.ToList());
 
+    /// <summary>
+    /// True when a client that read this list can show <paramref name="state"/>: anything but a select state whose
+    /// option isn't among that select's listed options (Home Assistant shows such a select as unknown). No option at
+    /// all, and states of entities not in the list, are passed through.
+    /// </summary>
+    public bool Shows(EspHomeState state)
+    {
+        if (state is not EspHomeSelectState { Option: { } option })
+        {
+            return true;
+        }
+
+        var select = Entities.OfType<EspHomeSelect>().FirstOrDefault(s => s.Key == state.Key);
+        return select == null || select.Options.Contains(option);
+    }
+
     /// <summary>True when Home Assistant would read exactly the same entities from both.</summary>
     public bool SameAs(EntityList other)
     {

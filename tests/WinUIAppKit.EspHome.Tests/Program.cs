@@ -24,6 +24,7 @@ var scenarios = new List<(string Name, Func<Task> Body)>
     ("float fields round-trip", ProtobufFloat),
     ("node names follow the PC's name in host-name form", NodeNames),
     ("entity lists compare by what Home Assistant reads", EntityListsCompare),
+    ("a select state is shown only with an option its listed select has", ListedSelectStates),
     ("ports are tried saved, then preferred, then any free one", PortOrder),
     ("a port in use is refused, and port 0 still listens", PortTaken),
     ("a handshake with the same key gives matching transport ciphers", HandshakeSameKey),
@@ -163,6 +164,21 @@ Task PortTaken()
     using var any = new EspHomeServer(first, first.Key, 0, "Test 1.0");
     any.Start();
     Check(any.Port > 0 && any.Port != first.Server.Port, "port 0 listens on a free port and reports it");
+    return Task.CompletedTask;
+}
+
+Task ListedSelectStates()
+{
+    var listed = EntityList.From([
+        new EspHomeSelect(1, "setup", "Setup", "", ["Desk", "TV"]),
+        new EspHomeSwitch(2, "auto_switch", "Auto-switch", ""),
+    ]);
+
+    Check(listed.Shows(new EspHomeSelectState(1, "TV")), "a listed option is shown");
+    Check(!listed.Shows(new EspHomeSelectState(1, "Couch")), "an option the list doesn't have yet (a rename before the relist) is held back");
+    Check(listed.Shows(new EspHomeSelectState(1, null)), "no option is shown, as unknown");
+    Check(listed.Shows(new EspHomeSwitchState(2, false)), "other entity types are always shown");
+    Check(listed.Shows(new EspHomeSelectState(9, "Anything")), "a state for an entity not in the list is passed through");
     return Task.CompletedTask;
 }
 
