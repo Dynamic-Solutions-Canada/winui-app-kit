@@ -39,5 +39,14 @@
   "kit.settings.reset-button": "Réinitialiser les paramètres",
   "kit.settings.reset-question": "Réinitialiser les paramètres ?",
   "kit.settings.reset-body": "Le thème, la langue et les autres paramètres reviennent à leurs valeurs par défaut.",
-  "kit.settings.reset-confirm": "Réinitialiser"
+  "kit.settings.reset-confirm": "Réinitialiser",
+  "kit.shortcut.none": "Aucun",
+  "kit.shortcut.name": "Raccourci {{label}} : {{shortcut}}. Sélectionnez pour le modifier.",
+  "kit.shortcut.recording": "Appuyez sur les touches…",
+  "kit.shortcut.recording-note": "Maintenez Ctrl, Alt, Maj ou Windows et appuyez sur une touche. Échap annule.",
+  "kit.shortcut.no-modifier": "Maintenez aussi Ctrl, Alt, Maj ou Windows, pour que la touche fonctionne encore dans les autres applications.",
+  "kit.shortcut.no-key": "Appuyez sur une touche en plus du modificateur.",
+  "kit.shortcut.in-use": "Un autre raccourci ici utilise déjà cette combinaison. Choisissez-en une autre.",
+  "kit.shortcut.reset": "Rétablir la valeur par défaut",
+  "kit.shortcut.clear": "Supprimer le raccourci"
 }

@@ -39,5 +39,14 @@
   "kit.settings.reset-button": "Reset settings",
   "kit.settings.reset-question": "Reset settings?",
   "kit.settings.reset-body": "The theme, language and other settings go back to their defaults.",
-  "kit.settings.reset-confirm": "Reset"
+  "kit.settings.reset-confirm": "Reset",
+  "kit.shortcut.none": "None",
+  "kit.shortcut.name": "{{label}} shortcut: {{shortcut}}. Select to change.",
+  "kit.shortcut.recording": "Press keys…",
+  "kit.shortcut.recording-note": "Hold Ctrl, Alt, Shift or Windows and press a key. Esc cancels.",
+  "kit.shortcut.no-modifier": "Hold Ctrl, Alt, Shift or Windows too, so the key still works in other apps.",
+  "kit.shortcut.no-key": "Press a key as well as the modifier.",
+  "kit.shortcut.in-use": "Another shortcut here already uses that combination. Choose a different one.",
+  "kit.shortcut.reset": "Restore the default",
+  "kit.shortcut.clear": "Remove the shortcut"
 }

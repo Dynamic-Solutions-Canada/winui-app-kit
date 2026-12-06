@@ -39,5 +39,14 @@
   "kit.settings.reset-button": "Restablecer la configuración",
   "kit.settings.reset-question": "¿Restablecer la configuración?",
   "kit.settings.reset-body": "El tema, el idioma y el resto de la configuración vuelven a sus valores predeterminados.",
-  "kit.settings.reset-confirm": "Restablecer"
+  "kit.settings.reset-confirm": "Restablecer",
+  "kit.shortcut.none": "Ninguno",
+  "kit.shortcut.name": "Atajo de {{label}}: {{shortcut}}. Selecciónalo para cambiarlo.",
+  "kit.shortcut.recording": "Pulsa las teclas…",
+  "kit.shortcut.recording-note": "Mantén Ctrl, Alt, Mayús o Windows y pulsa una tecla. Esc cancela.",
+  "kit.shortcut.no-modifier": "Mantén también Ctrl, Alt, Mayús o Windows, para que la tecla siga funcionando en otras aplicaciones.",
+  "kit.shortcut.no-key": "Pulsa una tecla además del modificador.",
+  "kit.shortcut.in-use": "Otro atajo de aquí ya usa esa combinación. Elige otra.",
+  "kit.shortcut.reset": "Restaurar el predeterminado",
+  "kit.shortcut.clear": "Quitar el atajo"
 }

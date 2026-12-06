@@ -21,6 +21,7 @@ Shared plumbing for small WinUI 3 desktop apps that live in the system tray: the
 | Localization | `SupportedLanguages`, `UiText`, `Localize`, `LocalizedMessage`, `TextCatalogs`, `TextLookup`, `PluralRules`, `TextFormat` | Interface text from per-language JSON catalogs embedded in the app (one file per language, or area files merged at load), chosen from the user's override or Windows' languages; plurals; a dependency-free core a companion process can link; XAML attached properties that relabel open windows live; messages stored as key plus values so they follow a language change; the kit's own translated shared labels (`kit.*`) |
 | Shared XAML | `Styles.xaml`, `SettingsShell`, `AboutPage`, `AboutInfo`, `WindowChrome.SetUpSettingsWindow` | The family's page and card styles, the settings window shell with its fixed footer, and the About page with the standard cards; compiled by the app (see "Shared XAML") |
 | Shared XAML | `StartupSetting`, `ThemeSetting`, `LanguageSetting`, `ResetSetting` | The Settings page rows every app has: Start with Windows, App theme, Language and Reset settings |
+| Shortcuts | `Shortcut`, `ShortcutProblem`, `GlobalShortcuts`, `ShortcutRecorder` | Global keyboard shortcuts: the rules a shortcut must pass, registering a named set on the host window and hearing presses, and the record-a-shortcut control for a Settings page |
 | App | `AppBootstrap`, `HostWindow` | Crash logging, then settings, then the hidden host window, in that order; the host is a 1x1 off-screen tool window that answers a second launch and runs the app's exit steps before WinUI's orderly shutdown (`Application.Exit`), also when Windows shuts down, restarts or signs out |
 | App | `AppEnvironment`, `SingleInstance` | Packaged or not, version, data folders, opening a folder or file for the user, one running copy (bringing the first copy forward, with or without a host window) |
 | Updates | `UpdateService`, `UpdateCheckResult`, `GitHubReleases` | The About page's "Check for updates": the Store's updates page when packaged, the app's GitHub Releases when not; never in the background |
@@ -496,6 +497,47 @@ The kit holds the one Store publishing workflow (CI-10, REL-7) and its credentia
 - **Same version everywhere:** the workflow uses the Store helpers from the app's kit submodule (`scripts/store/`). Keep the `uses:` tag equal to the submodule pin; the workflow fails at its first step if they differ.
 - **Paid apps:** packages are never uploaded as workflow artifacts, so a paid app's MSIX can't be downloaded from its public repo.
 
+## Keyboard shortcuts
+
+Global keyboard shortcuts (`WinUIAppKit.Shortcuts`, and `ShortcutRecorder` in `WinUIAppKit.Controls`) follow one convention in every app:
+
+- **Off by default.** While registered, Windows gives the combinations to the app instead of the app in front, so the user turns them on in Settings. The app registers nothing while the setting is off.
+- **A modifier and a real key.** `Shortcut.Problem` refuses a plain key, modifiers alone and a combination another of the app's shortcuts uses. Avoid Ctrl+Alt alone in defaults: it is AltGr on many European keyboards, where it types characters.
+- **Saved as `{ "Modifiers": n, "Key": n }`** (RegisterHotKey's flags and a virtual-key code). Store a `Shortcut` in the app's settings as is.
+- **Shown with the keyboard's own key names** (`shortcut.Describe(GlobalShortcuts.KeyName)`), in Windows' order: Win, Ctrl, Alt, Shift, key.
+- **Recorded, not typed.** The user clicks the `ShortcutRecorder` button and presses the keys; Esc or clicking away cancels. Its arrow restores the default, and with `AllowClear` its cross removes the shortcut.
+- **Key repeat is one press** (MOD_NOREPEAT), and a combination another app already holds is reported, so the app can say so beside the setting.
+
+Create one `GlobalShortcuts` on the host window and register the whole set by name whenever the setting or any shortcut changes:
+
+```csharp
+_shortcuts = new GlobalShortcuts(_host.Hwnd);
+_shortcuts.Pressed += name => OnShortcut(name);           // on the UI thread, after the window procedure
+_host.AddExitStep("release the shortcuts", _shortcuts.Dispose);
+
+IReadOnlyList<string> taken = _shortcuts.Apply(settings.Shortcuts ? Wanted() : new Dictionary<string, Shortcut>());
+```
+
+`Apply` replaces everything registered before and returns the names another app holds; the rest stay registered. Hotkey ids start at 0x7A00 on the host window, and the subclass uses the fixed id 0x7AA4.
+
+On the Settings page, give each shortcut a `ShortcutRecorder` with the app's own label beside it, and suspend the registrations while one is recorded, so its keys reach the recorder:
+
+```xml
+<kitc:ShortcutRecorder x:Name="NextRecorder" />
+```
+
+```csharp
+NextRecorder.Label = UiText.Get("Next setup");
+NextRecorder.Default = DefaultNext;
+NextRecorder.Value = settings.NextShortcut;
+NextRecorder.OthersInUse = () => AllShortcutsExcept("next");
+NextRecorder.RecordingStarted += () => _shortcuts.Suspend();
+NextRecorder.RecordingEnded += () => _shortcuts.Resume();
+NextRecorder.Changed += value => { settings.NextShortcut = value; Save(); ApplyShortcuts(); };
+```
+
+The recorder shows its own prompt and problems under the button, in the kit's shared labels (`kit.shortcut.*`). The label, the note under the setting (what the shortcuts do, and that another app holds one) and the settings fields are the app's.
+
 ## Starting a resident app
 
 ```csharp
@@ -659,6 +701,7 @@ Apps link to this section rather than repeating it in their own docs.
 - **Never call `Environment.Exit` on the UI thread once WinUI has started.** On Windows App SDK 2 under Windows 10 it crashes in CoreMessaging (fail-fast 0xc0000602) on every exit. Use `HostWindow.Exit` for a resident app, `SingleInstance.ExitThisLaunch` for a second launch, or `Application.Current.Exit()` after closing the app's windows.
 - **An app namespace ending in `.Windows` shadows WinRT `Windows.*`.** Write `global::Windows...` for WinRT types in that app.
 - **Never hide a flyout window yourself.** `FlyoutController` closes it by cloaking it and parking it off-screen, so WinUI keeps its composition surfaces and the next open is instant. It reveals the window only after it has rendered, and ignores a toggle within 300 ms of a dismissal (the tray click that closed it).
+- **Keyboard shortcuts are heard on the host window,** through `GlobalShortcuts`' own subclass (0x7AA4) and hotkey ids from 0x7A00. An app that registers its own hotkeys on the host window keeps its ids below 0x7A00, and an app that declares `RegisterHotKey` in its own `NativeMethods` keeps compiling, because the kit's declarations are private.
 - **Drive an on-screen display only through `OsdController`.** Set the content, then call `Show(hold)`; `Hide()` fades it early. Call `Reposition()` when displays change (`WM_DISPLAYCHANGE`), since Windows pulls off-screen windows back into view. Never activate, show or hide its window yourself: it is shown without activation and parked off-screen, cloaked, between uses, so it never takes focus from a game and appears instantly.
 - **Paths handed to another process** (Explorer, a file picker) use `AppEnvironment.PhysicalDataDirectory`. When packaged, `%AppData%` writes are redirected into the package, and other processes do not see them at the path the app uses.
 - **Settings serialization:** `JsonSettingsStore<T>.DefaultOptions` omits nulls but writes defaults, because an omitted `false` for a bool that defaults to `true` would load back as `true`. Options an app passes in must keep that.

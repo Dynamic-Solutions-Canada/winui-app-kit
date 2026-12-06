@@ -39,5 +39,14 @@
   "kit.settings.reset-button": "Einstellungen zurücksetzen",
   "kit.settings.reset-question": "Einstellungen zurücksetzen?",
   "kit.settings.reset-body": "Design, Sprache und alle anderen Einstellungen werden auf die Standardwerte zurückgesetzt.",
-  "kit.settings.reset-confirm": "Zurücksetzen"
+  "kit.settings.reset-confirm": "Zurücksetzen",
+  "kit.shortcut.none": "Keine",
+  "kit.shortcut.name": "Tastenkombination für {{label}}: {{shortcut}}. Zum Ändern auswählen.",
+  "kit.shortcut.recording": "Tasten drücken…",
+  "kit.shortcut.recording-note": "Halte Strg, Alt, Umschalt oder Windows und drücke eine Taste. Esc bricht ab.",
+  "kit.shortcut.no-modifier": "Halte auch Strg, Alt, Umschalt oder Windows, damit die Taste in anderen Apps weiter funktioniert.",
+  "kit.shortcut.no-key": "Drücke zusätzlich zu Strg, Alt, Umschalt oder Windows eine weitere Taste.",
+  "kit.shortcut.in-use": "Eine andere Tastenkombination hier nutzt diese Kombination bereits. Wähle eine andere.",
+  "kit.shortcut.reset": "Standard wiederherstellen",
+  "kit.shortcut.clear": "Tastenkombination entfernen"
 }

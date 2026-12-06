@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Portable harness for the keyboard shortcut rules (TEST-2). It links Shortcut.cs, which has no WinUI or
+    Windows calls, so it runs on Linux; registration and recording need Windows and an installed app.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="../../WinUIAppKit/Shortcuts/Shortcut.cs" Link="Linked/Shortcut.cs" />
+  </ItemGroup>
+</Project>

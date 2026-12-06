@@ -39,5 +39,14 @@
   "kit.settings.reset-button": "設定をリセット",
   "kit.settings.reset-question": "設定をリセットしますか？",
   "kit.settings.reset-body": "テーマ、言語、その他の設定が既定値に戻ります。",
-  "kit.settings.reset-confirm": "リセット"
+  "kit.settings.reset-confirm": "リセット",
+  "kit.shortcut.none": "なし",
+  "kit.shortcut.name": "{{label}} のショートカット: {{shortcut}}。選択して変更します。",
+  "kit.shortcut.recording": "キーを押してください…",
+  "kit.shortcut.recording-note": "Ctrl、Alt、Shift、Windows のいずれかを押しながらキーを押します。Esc で取り消します。",
+  "kit.shortcut.no-modifier": "他のアプリでもキーが使えるよう、Ctrl、Alt、Shift、Windows のいずれかも押してください。",
+  "kit.shortcut.no-key": "修飾キーに加えて、キーも押してください。",
+  "kit.shortcut.in-use": "その組み合わせは、ここで別のショートカットに使われています。別の組み合わせを選んでください。",
+  "kit.shortcut.reset": "既定に戻す",
+  "kit.shortcut.clear": "ショートカットを削除"
 }

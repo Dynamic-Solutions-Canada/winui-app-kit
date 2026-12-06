@@ -29,6 +29,15 @@
       <Link>WinUIAppKit\SettingsShell.xaml.cs</Link>
     </Compile>
 
+    <!-- A global keyboard shortcut's recorder (Keyboard shortcuts in the README). -->
+    <Page Include="$(MSBuildThisFileDirectory)Settings\ShortcutRecorder.xaml">
+      <Link>WinUIAppKit\ShortcutRecorder.xaml</Link>
+    </Page>
+    <Compile Include="$(MSBuildThisFileDirectory)Settings\ShortcutRecorder.xaml.cs">
+      <DependentUpon>ShortcutRecorder.xaml</DependentUpon>
+      <Link>WinUIAppKit\ShortcutRecorder.xaml.cs</Link>
+    </Compile>
+
     <!-- The "Start with Windows" row (UI-4, TRAY-10). -->
     <Page Include="$(MSBuildThisFileDirectory)Settings\StartupSetting.xaml">
       <Link>WinUIAppKit\StartupSetting.xaml</Link>

@@ -39,5 +39,14 @@
   "kit.settings.reset-button": "重置设置",
   "kit.settings.reset-question": "要重置设置吗？",
   "kit.settings.reset-body": "主题、语言和其他设置将恢复为默认值。",
-  "kit.settings.reset-confirm": "重置"
+  "kit.settings.reset-confirm": "重置",
+  "kit.shortcut.none": "无",
+  "kit.shortcut.name": "{{label}}快捷键：{{shortcut}}。选择以更改。",
+  "kit.shortcut.recording": "请按键…",
+  "kit.shortcut.recording-note": "按住 Ctrl、Alt、Shift 或 Windows 键再按一个键。按 Esc 取消。",
+  "kit.shortcut.no-modifier": "请同时按住 Ctrl、Alt、Shift 或 Windows 键，以免该键在其他应用中失效。",
+  "kit.shortcut.no-key": "除修饰键外，还请按一个键。",
+  "kit.shortcut.in-use": "这里的另一个快捷键已在使用该组合。请选择其他组合。",
+  "kit.shortcut.reset": "恢复默认值",
+  "kit.shortcut.clear": "删除快捷键"
 }

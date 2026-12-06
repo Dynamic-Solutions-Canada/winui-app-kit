@@ -39,5 +39,14 @@
   "kit.settings.reset-button": "Redefinir configurações",
   "kit.settings.reset-question": "Redefinir configurações?",
   "kit.settings.reset-body": "O tema, o idioma e as demais configurações voltam aos valores padrão.",
-  "kit.settings.reset-confirm": "Redefinir"
+  "kit.settings.reset-confirm": "Redefinir",
+  "kit.shortcut.none": "Nenhum",
+  "kit.shortcut.name": "Atalho de {{label}}: {{shortcut}}. Selecione para alterar.",
+  "kit.shortcut.recording": "Pressione as teclas…",
+  "kit.shortcut.recording-note": "Segure Ctrl, Alt, Shift ou Windows e pressione uma tecla. Esc cancela.",
+  "kit.shortcut.no-modifier": "Segure também Ctrl, Alt, Shift ou Windows, para a tecla continuar funcionando em outros apps.",
+  "kit.shortcut.no-key": "Pressione uma tecla além do modificador.",
+  "kit.shortcut.in-use": "Outro atalho aqui já usa essa combinação. Escolha outra.",
+  "kit.shortcut.reset": "Restaurar o padrão",
+  "kit.shortcut.clear": "Remover o atalho"
 }
