@@ -146,6 +146,7 @@ Pages use these keys and never write padding, radius or header sizes inline (UI-
 | `CardBorderStyle` | `Border` | A card: corner radius 8, padding `16,14`, card fill and stroke |
 | `IconLabelStyle` | `StackPanel` | Button content: a glyph then a label, spacing 8. Screen readers get no name from it, so set `l10n:Localize.Name` on the button to the label's key (UI-14) |
 | `ButtonGlyphStyle` | `FontIcon` | The glyph in `IconLabelStyle` content, size 14 |
+| `StatusGlyphSuccessStyle`, `StatusGlyphPendingStyle`, `StatusGlyphErrorStyle` (on `StatusGlyphStyle`) | `FontIcon` | A status line's glyph, size 16: a green check (working), a grey clock (waiting on something outside the app) or a red cross (needs the user), set from code as the state changes. Put it beside a `BodyStrongTextBlockStyle` headline that says the same in words, with a secondary caption for the detail; the glyph is hidden from screen readers. A warning the user can act on is an `InfoBar` instead |
 | `NavigationViewContentBackground`, `NavigationViewContentGridBorderBrush` | brushes | Transparent, so the settings window's Mica shows through |
 | `SettingsWindowBackgroundBrush` | brush | The settings window's background behind the shell: transparent over Mica, and the high-contrast window colour in high contrast. A window that doesn't host `SettingsShell` sets it on its root element, or Windows 10 shows a light background behind high-contrast content |
 
@@ -562,7 +563,7 @@ _homeAssistant.SetEnabled(settings.HomeAssistant);    // at start, and when the 
 engine.Changed += _homeAssistant.Refresh;              // whenever anything an entity shows may have changed
 ```
 
-On the Settings page, put the shared row in a card under the app's own "Home Assistant" header. It applies the switch through the host, shows the status, port and key, asks before New key, and warns while a network is public; the app only saves the setting:
+On the Settings page, put the shared row in a card under the app's own "Home Assistant" section header, after the app's own settings and before Appearance, so it sits in the same place in every app. It applies the switch through the host, shows where the connection stands as a status line (a green check when connected, a grey clock while waiting, a red cross when it couldn't start), with the port under it, then the key with Copy key and New key beside it, asks before New key, and warns while a network is public; the app only saves the setting:
 
 ```xml
 <Border Style="{StaticResource CardBorderStyle}">

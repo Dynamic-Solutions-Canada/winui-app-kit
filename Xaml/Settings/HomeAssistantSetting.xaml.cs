@@ -115,16 +115,32 @@ public sealed partial class HomeAssistantSetting : UserControl
         ShowPublicNetworks();
 
         KeyBox.Text = host.Key;
-        StatusText.Text = host.Status switch
-        {
-            EspHomeStatus.Connected => UiText.Get("kit.home-assistant.connected"),
-            EspHomeStatus.Failed => UiText.Get("kit.home-assistant.failed"),
-            _ => UiText.Get("kit.home-assistant.waiting"),
-        };
+        ShowStatus(host.Status);
 
         bool listening = host.Status is EspHomeStatus.Waiting or EspHomeStatus.Connected;
         PortText.Visibility = listening ? Visibility.Visible : Visibility.Collapsed;
         PortText.Text = UiText.Format("kit.home-assistant.port", ("port", host.Port));
+    }
+
+    /// <summary>
+    /// Shows where the connection stands as a status line: a green check once Home Assistant is connected, a grey
+    /// clock while waiting for it, and a red cross when the connection couldn't start, each with its headline and,
+    /// where there is something to do, a detail saying what.
+    /// </summary>
+    /// <param name="status">The host's status; Off never shows, because the details are hidden then.</param>
+    private void ShowStatus(EspHomeStatus status)
+    {
+        var (glyphStyle, headline, detail) = status switch
+        {
+            EspHomeStatus.Connected => ("StatusGlyphSuccessStyle", "kit.home-assistant.connected", null),
+            EspHomeStatus.Failed => ("StatusGlyphErrorStyle", "kit.home-assistant.failed", "kit.home-assistant.failed-detail"),
+            _ => ("StatusGlyphPendingStyle", "kit.home-assistant.waiting", "kit.home-assistant.waiting-detail"),
+        };
+
+        StatusGlyph.Style = (Style)Application.Current.Resources[glyphStyle];
+        StatusText.Text = UiText.Get(headline);
+        StatusDetail.Text = detail == null ? "" : UiText.Get(detail);
+        StatusDetail.Visibility = detail == null ? Visibility.Collapsed : Visibility.Visible;
     }
 
     /// <summary>

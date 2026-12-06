@@ -1,7 +1,8 @@
 <!--
-  The Home Assistant row (Home Assistant in the README): the app's switch, then while it is on, a warning while a
-  network Home Assistant could use is public, where the connection stands, the port, and the encryption key with
-  Copy key and New key. The app's section header and card go around it.
+  The Home Assistant row (Home Assistant in the README): the app's switch and what it does, then while it is on,
+  where the connection stands as a status line (a glyph from Styles.xaml, a headline, a detail and the port), a
+  warning while a network Home Assistant could use is public, and the encryption key with Copy key and New key
+  beside it. The app's card goes around it, under the app's own "Home Assistant" section header.
 -->
 <UserControl
     x:Class="WinUIAppKit.Controls.HomeAssistantSetting"
@@ -15,36 +16,55 @@
             <TextBlock l10n:Localize.Text="kit.home-assistant.desc"
                        Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
         </StackPanel>
-        <StackPanel x:Name="Details" Spacing="12" Visibility="Collapsed">
+        <StackPanel x:Name="Details" Spacing="16" Visibility="Collapsed">
+            <!-- Where the connection stands: a status glyph (Styles.xaml) beside the headline, its detail and the port -->
+            <Grid ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <FontIcon x:Name="StatusGlyph" Style="{StaticResource StatusGlyphPendingStyle}" />
+                <StackPanel Grid.Column="1" Spacing="2">
+                    <TextBlock x:Name="StatusText" Style="{StaticResource BodyStrongTextBlockStyle}" TextWrapping="Wrap" />
+                    <TextBlock x:Name="StatusDetail" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                               TextWrapping="Wrap" />
+                    <TextBlock x:Name="PortText" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                               TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+                </StackPanel>
+            </Grid>
+
             <!-- Shown while a network Home Assistant could use is Public (the firewall rule covers Private and Domain only) -->
             <InfoBar x:Name="PublicNetworkBar" Severity="Warning" IsClosable="False" IsOpen="False">
                 <InfoBar.ActionButton>
                     <Button l10n:Localize.Content="kit.home-assistant.open-network-settings" Click="OpenNetworkSettings_Click" />
                 </InfoBar.ActionButton>
             </InfoBar>
+
+            <!-- The key, with its two actions beside it -->
             <StackPanel Spacing="4">
-                <TextBlock x:Name="StatusText" TextWrapping="Wrap" />
-                <TextBlock x:Name="PortText" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                           TextWrapping="Wrap" IsTextSelectionEnabled="True" />
-            </StackPanel>
-            <StackPanel Spacing="4">
-                <TextBox x:Name="KeyBox" l10n:Localize.Header="kit.home-assistant.key" IsReadOnly="True" FontFamily="Consolas" />
+                <TextBlock l10n:Localize.Text="kit.home-assistant.key" />
+                <Grid ColumnSpacing="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBox x:Name="KeyBox" l10n:Localize.Name="kit.home-assistant.key" IsReadOnly="True" FontFamily="Consolas" />
+                    <Button Grid.Column="1" l10n:Localize.Name="kit.home-assistant.copy-key" Click="CopyKey_Click">
+                        <StackPanel Style="{StaticResource IconLabelStyle}">
+                            <FontIcon Glyph="&#xE8C8;" Style="{StaticResource ButtonGlyphStyle}" />
+                            <TextBlock l10n:Localize.Text="kit.home-assistant.copy-key" />
+                        </StackPanel>
+                    </Button>
+                    <Button Grid.Column="2" l10n:Localize.Name="kit.home-assistant.new-key" Click="NewKey_Click">
+                        <StackPanel Style="{StaticResource IconLabelStyle}">
+                            <FontIcon Glyph="&#xE72C;" Style="{StaticResource ButtonGlyphStyle}" />
+                            <TextBlock l10n:Localize.Text="kit.home-assistant.new-key" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
                 <TextBlock l10n:Localize.Text="kit.home-assistant.key-hint"
                            Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
-            </StackPanel>
-            <StackPanel Orientation="Horizontal" Spacing="8">
-                <Button l10n:Localize.Name="kit.home-assistant.copy-key" Click="CopyKey_Click">
-                    <StackPanel Style="{StaticResource IconLabelStyle}">
-                        <FontIcon Glyph="&#xE8C8;" Style="{StaticResource ButtonGlyphStyle}" />
-                        <TextBlock l10n:Localize.Text="kit.home-assistant.copy-key" />
-                    </StackPanel>
-                </Button>
-                <Button l10n:Localize.Name="kit.home-assistant.new-key" Click="NewKey_Click">
-                    <StackPanel Style="{StaticResource IconLabelStyle}">
-                        <FontIcon Glyph="&#xE72C;" Style="{StaticResource ButtonGlyphStyle}" />
-                        <TextBlock l10n:Localize.Text="kit.home-assistant.new-key" />
-                    </StackPanel>
-                </Button>
             </StackPanel>
         </StackPanel>
     </StackPanel>

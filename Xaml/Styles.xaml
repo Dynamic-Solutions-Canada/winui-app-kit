@@ -74,4 +74,30 @@
     <Style x:Key="ButtonGlyphStyle" TargetType="FontIcon">
         <Setter Property="FontSize" Value="14" />
     </Style>
+
+    <!--
+      A status line: a glyph saying how things stand, beside a short headline and a secondary detail. Pick the
+      glyph style by state: StatusGlyphSuccessStyle (a green check: working), StatusGlyphPendingStyle (a grey
+      clock: waiting on something outside the app) or StatusGlyphErrorStyle (a red cross: needs the user). A
+      warning the user can act on is an InfoBar, not a status line. The glyph is decoration: the headline says
+      the same in words, for screen readers and high contrast.
+    -->
+    <Style x:Key="StatusGlyphStyle" TargetType="FontIcon">
+        <Setter Property="FontSize" Value="16" />
+        <Setter Property="VerticalAlignment" Value="Top" />
+        <Setter Property="Margin" Value="0,2,0,0" />
+        <Setter Property="AutomationProperties.AccessibilityView" Value="Raw" />
+    </Style>
+    <Style x:Key="StatusGlyphSuccessStyle" TargetType="FontIcon" BasedOn="{StaticResource StatusGlyphStyle}">
+        <Setter Property="Glyph" Value="&#xEC61;" />
+        <Setter Property="Foreground" Value="{ThemeResource SystemFillColorSuccessBrush}" />
+    </Style>
+    <Style x:Key="StatusGlyphPendingStyle" TargetType="FontIcon" BasedOn="{StaticResource StatusGlyphStyle}">
+        <Setter Property="Glyph" Value="&#xE823;" />
+        <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+    </Style>
+    <Style x:Key="StatusGlyphErrorStyle" TargetType="FontIcon" BasedOn="{StaticResource StatusGlyphStyle}">
+        <Setter Property="Glyph" Value="&#xEB90;" />
+        <Setter Property="Foreground" Value="{ThemeResource SystemFillColorCriticalBrush}" />
+    </Style>
 </ResourceDictionary>
