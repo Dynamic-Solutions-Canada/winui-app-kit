@@ -25,6 +25,7 @@ The kit owns the plumbing below and nothing else: no app's pages, settings field
 | Logging | `WinUIAppKit/Logging/` |
 | About page data | `WinUIAppKit/Pages/` |
 | App environment, single instance, Win32 declarations | `WinUIAppKit/AppEnvironment.cs`, `WinUIAppKit/SingleInstance.cs`, `WinUIAppKit/Interop/` |
+| Capture demo for hardware apps' Store screenshots (dev-certificate builds only) | `WinUIAppKit/CaptureDemo.cs` |
 | Shared XAML (styles, settings shell, About page, Settings page rows), compiled by each app | `Xaml/`, with `Xaml/CompileCheck/` building it for the kit |
 | Shared build configuration for apps and the kit | `build/`, imported by the root `Directory.Build.props`, `Directory.Build.targets` and `Directory.Packages.props` |
 | Checks, generators and the formatter apps run in `validate` | `scripts/format`, `scripts/check-localization.py`, `scripts/check-listing.py`, `scripts/check-gitignore`, `scripts/check-kit-ref`, `scripts/notices` (a preview from the packaging's notices generator) |

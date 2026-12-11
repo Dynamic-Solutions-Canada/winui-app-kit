@@ -27,6 +27,7 @@ Shared plumbing for small WinUI 3 desktop apps that live in the system tray: the
 | App | `AppBootstrap`, `HostWindow` | Crash logging, then settings, then the hidden host window, in that order; the host is a 1x1 off-screen tool window that answers a second launch and runs the app's exit steps before WinUI's orderly shutdown (`Application.Exit`), also when Windows shuts down, restarts or signs out |
 | App | `AppEnvironment`, `SingleInstance` | Packaged or not, version, data folders, opening a folder or file for the user, one running copy (bringing the first copy forward, with or without a host window) |
 | Updates | `UpdateService`, `UpdateCheckResult`, `GitHubReleases` | The About page's "Check for updates": the Store's updates page when packaged, the app's GitHub Releases when not; never in the background |
+| Screenshots | `CaptureDemo` | Lets a build signed with the shared development certificate read a fixture of fake devices for its Store screenshots, so a hardware app can be captured in a test VM; ignored in Store builds and unpackaged runs |
 | Logging | `AppLogging` | Names the app's data folder for the shared NLog config (one log file per launch beside `settings.json`, named from its start time in UTC, keeping the current file and three older ones), and opens that folder for "Open logs folder" |
 
 Win32 declarations shared by these live in `Interop/NativeMethods.cs`.
@@ -437,6 +438,24 @@ So that a package with an unusable licence fails the pull request that adds it r
 ```
 
 Package updates, from Dependabot or a kit pin bump, need nothing else: the next package lists the new versions.
+
+### Capture demo for hardware apps
+
+An app that reads hardware (a headset receiver, monitors, a dock) can't show that hardware in a test VM, so its Store screenshots would need devices lent or emulated for every capture. `CaptureDemo` lets such an app take its device data from a fixture instead, for screenshots only:
+
+```csharp
+// Once at start-up, before anything reads hardware:
+if (CaptureDemo.TryLoad<MyDemoFixture>(SettingsManager.DataFolderName, out var fixture))
+{
+    DemoHardware.Use(fixture!);   // the app's own fake device classes
+}
+```
+
+- **Off unless asked for:** it is on only when the capture script has written `capture-demo.json` (`CaptureDemo.FileName`) into the app's data folder (packaged: `LocalCache\Roaming\<data folder>`).
+- **Never in what users install:** it is read only by a package whose publisher is the shared development certificate's (`CaptureDemo.DevPublisher`, windows-build-tools' "Shared development signing"). Store packages carry the app's Store publisher, and unpackaged runs are refused, since some apps once shipped unpackaged portable builds. A fixture found in any other build is ignored and logged as a warning. This is the desktop form of the shared demo-mode rule (SEC-14).
+- **The kit only finds and reads the file** (JSON, case-insensitive). Its shape, and which fake classes replace which real ones, belong to the app. Keep the app's screens and logic real and swap only beneath them, so the screenshots still show the real app with synthetic data (LIST-8), and make every write that would change Windows (default devices, volumes, display layouts) change only the fake model.
+- **Reported in the log:** an active demo logs a warning naming the file, so a log from a demo run can't be mistaken for one from real hardware.
+- **What it does not replace:** the screenshots no longer exercise the hardware code, so a release still needs its pre-release check on real devices (TEST-9).
 
 ## Packaging
 
