@@ -22,6 +22,12 @@ updates:
     groups:
       nuget:
         patterns: ["*"]
+      # The groups above cover only the weekly updates, so security updates need their own (HYG-8).
+      # Majors stay out of it, and get a pull request each.
+      nuget-security:
+        applies-to: security-updates
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
     ignore:
       # The kit stays on Windows App SDK 2.x while every consuming app's manifest depends on the
       # Microsoft.WindowsAppRuntime.2 framework; 2.x minors update that framework in place, 3.0 needs
@@ -45,6 +51,13 @@ updates:
       # devkit is pinned to a release tag and bumped by hand, following the consumer steps in its
       # release notes. Dependabot misreads its git tags (it proposed v0.20.3 -> v0.17.1).
       - dependency-name: "@dynamic-solutions-canada/devkit"
+    groups:
+      npm:
+        patterns: ["*"]
+      npm-security:
+        applies-to: security-updates
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
 
   - package-ecosystem: github-actions
     directory: "/"
@@ -53,3 +66,7 @@ updates:
     groups:
       github-actions:
         patterns: ["*"]
+      github-actions-security:
+        applies-to: security-updates
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
