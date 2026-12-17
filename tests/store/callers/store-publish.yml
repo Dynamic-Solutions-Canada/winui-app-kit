@@ -38,10 +38,6 @@ on:
         description: 'Exact upload filename in the failed submission being replaced'
         type: string
         default: ''
-      hold_publication:
-        description: 'With submit_draft: hold the release for manual publication in Partner Center'
-        type: boolean
-        default: false
       inspect_draft:
         description: 'Submission ID to report (status, pricing, publishing mode) without changing anything'
         type: string
@@ -75,7 +71,6 @@ jobs:
       submit_draft: ${{ inputs.submit_draft || '' }}
       replace_failed_draft: ${{ inputs.replace_failed_draft || '' }}
       failed_upload: ${{ inputs.failed_upload || '' }}
-      hold_publication: ${{ github.event_name == 'workflow_dispatch' && inputs.hold_publication }}
       inspect_draft: ${{ inputs.inspect_draft || '' }}
       # Opt in to replace every listing's screenshots with store-assets (the hero first, then the shared
       # screenshots, captioned per locale); logos are kept. Try it first on a draft, checked in Partner Center.

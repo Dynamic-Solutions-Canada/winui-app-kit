@@ -20,7 +20,7 @@ function Reset-Fixture {
     $global:commits = 0
     $global:storeStatus = 'Certification'
     $global:loseNotes = $null
-    $global:revertHold = $false
+    $global:forceManual = $false
     $global:changePrice = $false
 }
 function global:Invoke-RestMethod {
@@ -37,7 +37,7 @@ function global:Invoke-RestMethod {
             $global:puts++
             $global:fixture = $Body | ConvertFrom-Json
             if ($global:loseNotes) { $global:fixture.listings.($global:loseNotes).baseListing.releaseNotes = 'old' }
-            if ($global:revertHold) { $global:fixture.targetPublishMode = 'Immediate' }
+            if ($global:forceManual) { $global:fixture.targetPublishMode = 'Manual' }
             if ($global:changePrice) { $global:fixture.pricing.priceId = 'Tier1013' }
         }
         return $global:fixture
@@ -48,8 +48,9 @@ function Check($condition, $name) {
     if (-not $condition) { throw $name }
     Write-Output "PASS: $name"
 }
-function Run-Notes([switch]$Commit, [switch]$Hold, [string]$Notes = $notesPath, [string]$Config = $configPath) {
-    & $scriptPath -AppId 9TESTAPP0001 -UploadFileName FixtureApp-0.1.47.msixupload -NotesPath $Notes -WindowsBuildJson $Config -Commit:$Commit -HoldPublication:$Hold
+function Run-Notes([switch]$Commit, [string]$Expected, [string]$Notes = $notesPath, [string]$Config = $configPath) {
+    $selected = if ($Expected) { @{ ExpectedSubmissionId = $Expected } } else { @{} }
+    & $scriptPath @selected -AppId 9TESTAPP0001 -UploadFileName FixtureApp-0.1.47.msixupload -NotesPath $Notes -WindowsBuildJson $Config -Commit:$Commit
 }
 function Notes-Of([string]$Locale) { $global:fixture.listings.$Locale.baseListing.releaseNotes }
 
@@ -65,7 +66,7 @@ Check ((Notes-Of 'fr-fr') -eq $french -and (Notes-Of 'fr-ca') -eq $french) 'Fren
 Check ((Notes-Of 'es-es') -eq $english) 'a catalog with no notes file falls back to English'
 Check ((Notes-Of 'en-gb') -eq $english) 'a locale outside the family falls back to English'
 Check ($global:fixture.listings.'fr-ca'.baseListing.title -eq 'French title') 'translated listing text preserved'
-Check ($global:fixture.pricing.marketSpecificPricings.CA -eq 'keep' -and $global:fixture.targetPublishMode -eq 'Immediate') 'pricing and publication mode preserved'
+Check ($global:fixture.pricing.marketSpecificPricings.CA -eq 'keep' -and $global:fixture.targetPublishMode -eq 'Immediate') 'pricing preserved, published when certified'
 
 try {
     $null = New-Item -ItemType Directory -Path $temporary -Force
@@ -133,32 +134,34 @@ Reset-Fixture
 $global:storeStatus = 'CommitFailed'
 try { Run-Notes -Commit; throw 'Expected rejection' } catch { Check ($_.Exception.Message -like '*Store submission failed*') 'ingestion failure reported' }
 
-# Holding the release for manual publication (hold_publication).
+# Every submission publishes when certified, whatever mode the previous one left behind.
+foreach ($commit in @($false, $true)) {
+    Reset-Fixture
+    $global:fixture.targetPublishMode = 'Manual'
+    Run-Notes -Commit:$commit
+    Check ($global:fixture.targetPublishMode -eq 'Immediate' -and $global:commits -eq [int]$commit) "an inherited manual hold is cleared (commit: $commit)"
+    Check ($global:fixture.pricing.priceId -eq 'Tier1012' -and $global:fixture.pricing.marketSpecificPricings.CA -eq 'keep') "clearing a hold keeps the price (commit: $commit)"
+}
 Reset-Fixture
+$global:fixture.PSObject.Properties.Remove('targetPublishMode')
 Run-Notes -Commit
-Check ($global:fixture.targetPublishMode -eq 'Immediate') 'without a hold the publishing mode is left as it was'
+Check ($global:fixture.targetPublishMode -eq 'Immediate') 'a draft without a publishing mode gets one'
 Reset-Fixture
-Run-Notes -Commit -Hold
-Check ($global:fixture.targetPublishMode -eq 'Manual' -and $global:commits -eq 1) 'a hold sets manual publication, then commits once'
-Check ($global:fixture.pricing.priceId -eq 'Tier1012' -and $global:fixture.pricing.marketSpecificPricings.CA -eq 'keep') 'a hold keeps the price'
-Reset-Fixture
-$global:revertHold = $true
-try { Run-Notes -Commit -Hold; throw 'Expected rejection' } catch { Check ($_.Exception.Message -like '*hold was not kept*') 'a hold the Store drops stops the run' }
-Check ($global:commits -eq 0) 'a dropped hold is never committed'
+$global:forceManual = $true
+try { Run-Notes -Commit; throw 'Expected rejection' } catch { Check ($_.Exception.Message -like '*kept publishing mode Manual*') 'a hold the Store keeps stops the run' }
+Check ($global:commits -eq 0) 'a held draft is never committed'
 Reset-Fixture
 $global:changePrice = $true
-try { Run-Notes -Commit -Hold; throw 'Expected rejection' } catch { Check ($_.Exception.Message -like '*price changed from Tier1012 to Tier1013*') 'a changed price stops a held run' }
+try { Run-Notes -Commit; throw 'Expected rejection' } catch { Check ($_.Exception.Message -like '*price changed from Tier1012 to Tier1013*') 'a changed price stops the run' }
 Check ($global:commits -eq 0) 'a changed price is never committed'
 
-# Running again after a held commit only reads the submission.
+# Submitting the same draft again after its commit only reads the submission.
 Reset-Fixture
 $global:fixture.status = 'Certification'
-$global:fixture.targetPublishMode = 'Manual'
 $global:fixture.applicationPackages[0].fileStatus = 'Uploaded'
-$output = Run-Notes -Commit -Hold | Out-String
-Check ($global:puts -eq 0 -and $global:commits -eq 0) 'a re-run after a held commit changes and commits nothing'
-Check ($output -like '*already committed*' -and $output -like '*Held for manual publication*') 'a re-run reports the status and the hold'
-Reset-Fixture
-$global:fixture.status = 'Certification'
-try { Run-Notes -Commit -Hold; throw 'Expected rejection' } catch { Check ($_.Exception.Message -like '*not held for manual publication*') 'a committed submission without a hold is reported, not changed' }
-Check ($global:puts -eq 0 -and $global:commits -eq 0) 'an unheld committed submission is left alone'
+$output = Run-Notes -Commit -Expected 123 | Out-String
+Check ($global:puts -eq 0 -and $global:commits -eq 0) 'a re-run after a commit changes and commits nothing'
+Check ($output -like '*already committed*' -and $output -like '*Publishes when certified*') 'a re-run reports the status and the publishing mode'
+$global:fixture.targetPublishMode = 'Manual'
+try { Run-Notes -Commit -Expected 123; throw 'Expected rejection' } catch { Check ($_.Exception.Message -like '*Publish it in Partner Center*') 'a committed submission that is held is reported' }
+Check ($global:puts -eq 0 -and $global:commits -eq 0) 'a held committed submission is left alone'

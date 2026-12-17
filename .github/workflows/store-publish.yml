@@ -54,10 +54,6 @@ on:
         description: 'Submission ID to report (status, pricing model, price tier, publishing mode) without changing anything'
         type: string
         default: ''
-      hold_publication:
-        description: 'With submit_draft: hold the release for manual publication in Partner Center, and commit only if the hold and price are kept'
-        type: boolean
-        default: false
       screenshots:
         description: "Replace every listing's screenshots with the app's store-assets set (hero first, then the shared screenshots, captioned per locale); off leaves the listing images alone"
         type: boolean
@@ -226,18 +222,11 @@ jobs:
           FAILED_DRAFT: ${{ inputs.replace_failed_draft }}
           FAILED_UPLOAD: ${{ inputs.failed_upload }}
           DRY_RUN: ${{ inputs.dry_run }}
-          HOLD_PUBLICATION: ${{ inputs.hold_publication }}
-          NO_COMMIT: ${{ github.event_name == 'push' || inputs.no_commit }}
         run: |
           $selected = @(@($env:REPAIR_DRAFT, $env:CANCELED_DRAFT, $env:FAILED_DRAFT) | Where-Object { $_ })
           if ($selected.Count -gt 1) { throw 'Choose exactly one submission recovery option.' }
           if ($env:FAILED_UPLOAD -and -not $env:FAILED_DRAFT) { throw 'failed_upload requires replace_failed_draft.' }
           if ($env:DRY_RUN -eq 'true' -and $selected.Count -gt 0) { throw 'A dry run makes no Store change; it takes no recovery option.' }
-          # The hold is applied by submit_draft. A run that stops at a draft ignores it, but one that would
-          # commit here would go out without the hold the caller asked for, so that one stops.
-          if ($env:HOLD_PUBLICATION -eq 'true' -and $env:NO_COMMIT -eq 'false' -and $env:DRY_RUN -ne 'true') {
-            throw 'hold_publication is applied by submit_draft; this run would commit without it. Stage a draft (no_commit), then submit it with submit_draft.'
-          }
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
@@ -444,7 +433,7 @@ jobs:
               "then run this workflow on tag v$env:VERSION with submit_draft = $draftId and no_commit unchecked."
             ) -join "`n" >> $env:GITHUB_STEP_SUMMARY
           } else {
-            'Store submission committed. Publication depends on Microsoft certification and the submission publishing settings.' >> $env:GITHUB_STEP_SUMMARY
+            'Store submission committed. The update goes live as soon as Microsoft certifies it.' >> $env:GITHUB_STEP_SUMMARY
           }
 
       - name: Repair existing Store draft
@@ -504,7 +493,6 @@ jobs:
           REPAIR_DRAFT: ${{ inputs.repair_draft }}
           REPLACE_DRAFT: ${{ inputs.replace_canceled_draft }}
           FAILED_DRAFT: ${{ inputs.replace_failed_draft }}
-          HOLD_PUBLICATION: ${{ inputs.hold_publication }}
           AZURE_AD_TENANT_ID: ${{ secrets.AZURE_AD_TENANT_ID }}
           AZURE_AD_APPLICATION_CLIENT_ID: ${{ secrets.AZURE_AD_APPLICATION_CLIENT_ID }}
           AZURE_AD_APPLICATION_SECRET: ${{ secrets.AZURE_AD_APPLICATION_SECRET }}
@@ -522,7 +510,7 @@ jobs:
           if ($env:REF_TYPE -ne 'tag' -or $env:REF_NAME -ne "v$version") {
             throw "Run submit_draft on the release tag v$version (this run is on $env:REF_TYPE '$env:REF_NAME')."
           }
-          & (Join-Path $env:KIT_PATH 'scripts/store/set-store-release-notes.ps1') -AppId $env:PRODUCT -ExpectedSubmissionId $env:SUBMISSION_ID -UploadFileName "$name-$version.msixupload" -NotesPath "$env:NOTES_DIR/$version.md" -WindowsBuildJson $env:WINDOWS_BUILD_JSON -Commit -HoldPublication:($env:HOLD_PUBLICATION -eq 'true')
+          & (Join-Path $env:KIT_PATH 'scripts/store/set-store-release-notes.ps1') -AppId $env:PRODUCT -ExpectedSubmissionId $env:SUBMISSION_ID -UploadFileName "$name-$version.msixupload" -NotesPath "$env:NOTES_DIR/$version.md" -WindowsBuildJson $env:WINDOWS_BUILD_JSON -Commit
 
   inspect:
     if: inputs.inspect_draft != ''

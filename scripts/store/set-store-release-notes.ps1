@@ -5,13 +5,14 @@ submits it.
 .DESCRIPTION
 Requires the expected versioned upload so an unrelated pending draft cannot be submitted. Each locale's
 "What's new" comes from resolve-store-release-notes.ps1: its catalog's notes file, else the English notes
-(always the English notes for an English-only listing). Preserves all other listing, pricing, and
-publication settings. Credentials come from CI.
+(always the English notes for an English-only listing). Preserves all other listing and pricing
+settings. Credentials come from CI.
 
--HoldPublication also sets the draft to manual publication (targetPublishMode Manual), so a certified
-release waits for someone to publish it in Partner Center. It commits only when the hold was kept and
-the price is the draft's own, and checks the hold again after the commit. Run again after a commit,
-it only reports where the submission stands: it never edits or commits a second time.
+Every draft is set to publish as soon as it is certified (targetPublishMode Immediate). Partner Center
+copies the publishing mode from the previous submission, so a single release once held by hand would
+otherwise leave every later one waiting for someone to press Publish. It commits only when the Store
+kept that mode and the price is the draft's own. Run again after a commit, it only reports where the
+submission stands: it never edits or commits a second time.
 #>
 param(
     [Parameter(Mandatory)][ValidatePattern('^[A-Z0-9]+$')][string]$AppId,
@@ -19,8 +20,7 @@ param(
     [Parameter(Mandatory)][string]$NotesPath,
     [string]$WindowsBuildJson = 'windows-build.json',
     [ValidatePattern('^[0-9]+$')][string]$ExpectedSubmissionId,
-    [switch]$Commit,
-    [switch]$HoldPublication
+    [switch]$Commit
 )
 
 $ErrorActionPreference = 'Stop'
@@ -66,26 +66,24 @@ function Wait-ForIngestion {
     throw 'Store ingestion is still pending. Inspect this submission before retrying.'
 }
 
-# The hold must still be in place once the submission is committed, or the release could go out on its own.
-function Confirm-HoldAfterCommit {
+# Report the committed submission, and stop if it would wait for someone to press Publish: the mode
+# cannot be changed once the submission is committed, so a person has to know.
+function Confirm-CommittedSubmission {
     $submitted = Invoke-RestMethod -Uri $uri -Headers $headers
     $submitted.applicationPackages | Select-Object fileName, version, architecture, fileStatus | Format-Table -AutoSize
-    if ($HoldPublication) {
-        if ($submitted.targetPublishMode -ne 'Manual') { throw 'The manual publication hold could not be confirmed after the commit.' }
-        Write-Output "Held for manual publication; price tier: $($submitted.pricing.priceId)"
+    if ($submitted.targetPublishMode -ne 'Immediate') {
+        throw "Submission $submissionId is committed with publishing mode $($submitted.targetPublishMode). Publish it in Partner Center once it is certified."
     }
+    Write-Output "Publishes when certified; price tier: $($submitted.pricing.priceId)"
 }
 
 $draft = Invoke-RestMethod -Uri $uri -Headers $headers
 
-# A re-run after a held commit only reads the submission: it changes nothing and commits nothing.
-if ($HoldPublication -and $Commit -and $draft.status -ne 'PendingCommit') {
-    if ($draft.targetPublishMode -ne 'Manual') {
-        throw "Submission $submissionId is already $($draft.status) and is not held for manual publication."
-    }
+# A re-run after a commit only reads the submission: it changes nothing and commits nothing.
+if ($Commit -and $ExpectedSubmissionId -and $draft.status -ne 'PendingCommit') {
     Write-Output "Submission $submissionId was already committed ($($draft.status)); reading its status only."
     Wait-ForIngestion
-    Confirm-HoldAfterCommit
+    Confirm-CommittedSubmission
     return
 }
 
@@ -96,11 +94,10 @@ if (@($draft.applicationPackages | Where-Object {
     throw 'The draft does not contain the expected release upload.'
 }
 
-# The draft's own price: a hold must never come with a different tier.
+# The draft's own price: saving the notes must never come with a different tier.
 $draftPriceId = $draft.pricing.priceId
-if ($HoldPublication) {
-    $draft.targetPublishMode = 'Manual'
-}
+# Set it outright rather than keep the draft's: that one is inherited from the previous submission.
+$draft | Add-Member -NotePropertyName targetPublishMode -NotePropertyValue 'Immediate' -Force
 
 # Set every listing's notes; everything else in the listing and its platform overrides is kept.
 $listings = @($draft.listings.PSObject.Properties)
@@ -121,13 +118,11 @@ $translated = @($listings | Where-Object { (Get-LocaleNotes $_.Name) -cne $notes
 Write-Output "Submission ${submissionId}: verified What's new: $($notes.Default)"
 Write-Output "English notes: $($fromEnglish -join ', '); translated notes: $(if ($translated) { $translated -join ', ' } else { 'none' })$(if ($notes.EnglishOnly) { ' (English-only listing)' })"
 Write-Output "Price tier: $($verified.pricing.priceId); publishing mode: $($verified.targetPublishMode)"
-if ($HoldPublication) {
-    if ($verified.targetPublishMode -ne 'Manual') { throw 'The manual publication hold was not kept. Not committing.' }
-    if ($verified.pricing.priceId -ne $draftPriceId) { throw "The price changed from $draftPriceId to $($verified.pricing.priceId). Not committing." }
-}
+if ($verified.targetPublishMode -ne 'Immediate') { throw "The Store kept publishing mode $($verified.targetPublishMode) instead of Immediate. Not committing." }
+if ($verified.pricing.priceId -ne $draftPriceId) { throw "The price changed from $draftPriceId to $($verified.pricing.priceId). Not committing." }
 
 if ($Commit) {
     Invoke-RestMethod -Method Post -Uri "$uri/commit" -Headers $headers -ContentType 'application/json' | Out-Null
     Wait-ForIngestion
-    Confirm-HoldAfterCommit
+    Confirm-CommittedSubmission
 }
