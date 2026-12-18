@@ -19,6 +19,9 @@ function Reset-Fixture {
     $global:puts = 0
     $global:commits = 0
     $global:storeStatus = 'Certification'
+    $global:statusSequence = @()
+    $global:statusReads = 0
+    $global:clock = [datetime]'2026-01-01T00:00:00'
     $global:loseNotes = $null
     $global:forceManual = $false
     $global:changePrice = $false
@@ -31,7 +34,14 @@ function global:Invoke-RestMethod {
         $global:commits++
         return @{status='CommitStarted'}
     }
-    if ($Uri -match '/status$') { return @{status=$global:storeStatus} }
+    if ($Uri -match '/status$') {
+        # Each entry of the sequence answers one request, then storeStatus answers the rest. A request
+        # takes six seconds of the fake clock, as slow as the Store's own.
+        $answer = if ($global:statusReads -lt $global:statusSequence.Count) { $global:statusSequence[$global:statusReads] } else { $global:storeStatus }
+        $global:statusReads++
+        $global:clock = $global:clock.AddSeconds(6)
+        return @{status=$answer}
+    }
     if ($Uri -match '/submissions/123$') {
         if ($Method -eq 'Put') {
             $global:puts++
@@ -44,6 +54,9 @@ function global:Invoke-RestMethod {
     }
     return @{pendingApplicationSubmission=@{id='123'}}
 }
+# A fake clock that only requests and pauses move, so a 20-minute wait takes no time here.
+function global:Get-Date { $global:clock }
+function global:Start-Sleep { param($Seconds) $global:clock = $global:clock.AddSeconds($Seconds) }
 function Check($condition, $name) {
     if (-not $condition) { throw $name }
     Write-Output "PASS: $name"
@@ -165,3 +178,55 @@ Check ($output -like '*already committed*' -and $output -like '*Publishes when c
 $global:fixture.targetPublishMode = 'Manual'
 try { Run-Notes -Commit -Expected 123; throw 'Expected rejection' } catch { Check ($_.Exception.Message -like '*Publish it in Partner Center*') 'a committed submission that is held is reported' }
 Check ($global:puts -eq 0 -and $global:commits -eq 0) 'a held committed submission is left alone'
+
+# Waiting for Microsoft after a commit: only a submission it accepted may end the wait as a success.
+$started = [datetime]'2026-01-01T00:00:00'
+$summary = [IO.Path]::GetTempFileName()
+$previousSummary = $env:GITHUB_STEP_SUMMARY
+try {
+    $env:GITHUB_STEP_SUMMARY = $summary
+
+    Reset-Fixture
+    $global:statusSequence = @('CommitStarted', 'CommitStarted', 'PreProcessing')
+    $output = Run-Notes -Commit | Out-String
+    Check ($global:statusReads -eq 4 -and $global:commits -eq 1) 'the wait ends as soon as certification starts'
+    Check ($output -notlike '*still pre-processing*' -and -not (Get-Content $summary -Raw)) 'a certified submission is not reported as waiting'
+
+    foreach ($status in @('PreProcessingFailed', 'CertificationFailed', 'Canceled')) {
+        Reset-Fixture
+        $global:statusSequence = @('CommitStarted', 'PreProcessing')
+        $global:storeStatus = $status
+        try { Run-Notes -Commit; throw 'Expected rejection' } catch { Check ($_.Exception.Message -like "*Store submission failed: $status*") "$status during the wait fails the run" }
+    }
+
+    Reset-Fixture
+    $global:storeStatus = 'CommitStarted'
+    try { Run-Notes -Commit; throw 'Expected rejection' } catch { Check ($_.Exception.Message -like '*has not accepted submission 123 after 20 minutes (status: CommitStarted)*') 'a submission the Store never accepts fails the run' }
+    Check (($global:clock - $started).TotalMinutes -lt 21) 'the wait is limited by the clock, not by a number of requests'
+    Check ($global:commits -eq 1 -and -not (Get-Content $summary -Raw)) 'a submission that was not accepted is never reported as submitted'
+
+    Reset-Fixture
+    $global:statusSequence = @('CommitStarted')
+    $global:storeStatus = 'PreProcessing'
+    $output = Run-Notes -Commit | Out-String
+    Check ($global:commits -eq 1 -and $output -like '*Publishes when certified*' -and $output -like '*still pre-processing*inspect_draft = 123*') 'slow pre-processing succeeds and says it is still waiting'
+    Check (($global:clock - $started).TotalMinutes -ge 20) 'slow pre-processing is given the whole wait'
+    Check ((Get-Content $summary -Raw) -like '*still pre-processing*inspect_draft = 123*') 'the run summary says it is still waiting'
+
+    # The re-run after a commit follows the same rules, and never commits again.
+    Reset-Fixture
+    Clear-Content $summary
+    $global:fixture.status = 'PreProcessing'
+    $global:storeStatus = 'PreProcessing'
+    $output = Run-Notes -Commit -Expected 123 | Out-String
+    Check ($global:puts -eq 0 -and $global:commits -eq 0 -and $output -like '*still pre-processing*') 'a re-run during slow pre-processing succeeds without committing again'
+
+    # The publishing mode is still checked when the wait ends early.
+    Clear-Content $summary
+    $global:fixture.targetPublishMode = 'Manual'
+    try { Run-Notes -Commit -Expected 123; throw 'Expected rejection' } catch { Check ($_.Exception.Message -like '*Publish it in Partner Center*') 'a held submission is reported even while pre-processing' }
+    Check (-not (Get-Content $summary -Raw)) 'a held submission is not summarised as fine'
+} finally {
+    $env:GITHUB_STEP_SUMMARY = $previousSummary
+    Remove-Item -LiteralPath $summary -Force -ErrorAction SilentlyContinue
+}

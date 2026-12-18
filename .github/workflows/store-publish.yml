@@ -461,7 +461,9 @@ jobs:
     needs: gate
     if: inputs.submit_draft != '' && inputs.inspect_draft == ''
     runs-on: windows-2025
-    timeout-minutes: 15
+    # More than the 20 minutes set-store-release-notes.ps1 waits for Microsoft, so the script always
+    # reports the outcome itself; a canceled job would look like a failed submission.
+    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@v7

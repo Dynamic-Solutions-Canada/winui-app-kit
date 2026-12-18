@@ -13,6 +13,10 @@ copies the publishing mode from the previous submission, so a single release onc
 otherwise leave every later one waiting for someone to press Publish. It commits only when the Store
 kept that mode and the price is the draft's own. Run again after a commit, it only reports where the
 submission stands: it never edits or commits a second time.
+
+After a commit it waits up to 20 minutes for Microsoft to take the submission into certification. One
+that Microsoft has accepted but is still pre-processing then is a success, reported as still waiting:
+that step is Microsoft's queue and can take longer. A failed, canceled or never accepted one is an error.
 #>
 param(
     [Parameter(Mandatory)][ValidatePattern('^[A-Z0-9]+$')][string]$AppId,
@@ -49,25 +53,42 @@ if ($ExpectedSubmissionId -and $submissionId -ne $ExpectedSubmissionId) {
 
 $uri = "$api/submissions/$submissionId"
 
-# Wait for ingestion to accept a committed submission, not for the full certification process.
+# How long to wait for a committed submission. Measured by the clock, because a status request can take
+# longer than the pause between two; the workflow's submit job allows more time than this.
+$ingestionWaitMinutes = 20
+# True when the wait ended with the submission accepted but still pre-processing.
+$script:stillPreProcessing = $false
+
+# Wait for ingestion to accept a committed submission, not for the full certification process. Returns
+# when it reaches certification, or when the time is up and it is pre-processing (Microsoft has the
+# package and is checking it). Throws when it failed, was canceled, or was not accepted in time.
 function Wait-ForIngestion {
     $accepted = @('Certification', 'PendingPublication', 'Publishing', 'Published', 'Release')
-    for ($attempt = 0; $attempt -lt 60; $attempt++) {
-        $status = Invoke-RestMethod -Uri "$uri/status" -Headers $headers
-        Write-Output "Submission $submissionId status: $($status.status)"
-        if ($status.status -match 'Failed$' -or $status.status -eq 'Canceled') {
-            throw "Store submission failed: $($status.status). Review Partner Center."
+    $deadline = (Get-Date).AddMinutes($ingestionWaitMinutes)
+    while ($true) {
+        $status = (Invoke-RestMethod -Uri "$uri/status" -Headers $headers).status
+        Write-Output "Submission $submissionId status: $status"
+        if ($status -match 'Failed$' -or $status -eq 'Canceled') {
+            throw "Store submission failed: $status. Review Partner Center."
         }
-        if ($status.status -in $accepted) {
+        if ($status -in $accepted) {
             return
+        }
+        if ((Get-Date) -ge $deadline) {
+            break
         }
         Start-Sleep -Seconds 10
     }
-    throw 'Store ingestion is still pending. Inspect this submission before retrying.'
+
+    if ($status -ne 'PreProcessing') {
+        throw "The Store has not accepted submission $submissionId after $ingestionWaitMinutes minutes (status: $status). Inspect it before retrying."
+    }
+    $script:stillPreProcessing = $true
 }
 
 # Report the committed submission, and stop if it would wait for someone to press Publish: the mode
-# cannot be changed once the submission is committed, so a person has to know.
+# cannot be changed once the submission is committed, so a person has to know. One that is still
+# pre-processing is also reported in the run's summary, so a green run never reads as certified.
 function Confirm-CommittedSubmission {
     $submitted = Invoke-RestMethod -Uri $uri -Headers $headers
     $submitted.applicationPackages | Select-Object fileName, version, architecture, fileStatus | Format-Table -AutoSize
@@ -75,6 +96,11 @@ function Confirm-CommittedSubmission {
         throw "Submission $submissionId is committed with publishing mode $($submitted.targetPublishMode). Publish it in Partner Center once it is certified."
     }
     Write-Output "Publishes when certified; price tier: $($submitted.pricing.priceId)"
+    if ($script:stillPreProcessing) {
+        $pending = "Submission $submissionId was submitted, but Microsoft is still pre-processing it, so it is not in certification yet. Nothing needs to be submitted again. To check it later, run this workflow with inspect_draft = $submissionId."
+        Write-Output $pending
+        if ($env:GITHUB_STEP_SUMMARY) { $pending >> $env:GITHUB_STEP_SUMMARY }
+    }
 }
 
 $draft = Invoke-RestMethod -Uri $uri -Headers $headers
