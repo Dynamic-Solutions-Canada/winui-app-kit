@@ -14,7 +14,7 @@
     (build/runtime-dependency.ps1), so the edit each app needs cannot be missed.
   -->
   <ItemGroup>
-    <PackageVersion Include="Microsoft.WindowsAppSDK" Version="2.7.0" />
+    <PackageVersion Include="Microsoft.WindowsAppSDK" Version="2.7.2" />
     <PackageVersion Include="NLog" Version="6.2.2" />
     <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.0" />
     <!-- The ESPHome connection's encryption (WinUIAppKit/EspHome). -->
