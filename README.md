@@ -341,7 +341,7 @@ The check fails when:
 - the listing isn't `schemaVersion` 1;
 - a localized app's listing lacks the nine identities from `build/languages.json`, in order, or its Canadian identities aren't exactly `{"copyFrom": ...}`, or its full records differ from its wording catalogs (an English-only app lists en-US alone);
 - a record lacks a field or has an extra one, such as `releaseNotes`; `heroHeadline` and `heroSubline`, the text of a generated first screenshot (see [Store screenshots](#store-screenshots)), are the exceptions, and each must be in every full record or none;
-- a field is over the Microsoft Store's limits, including 21 keyword words combined;
+- a field is over the Microsoft Store's limits, including 30 characters per keyword and 21 keyword words combined;
 - caption counts differ between locales, or any text has an em dash or a retired name;
 - a title isn't the product name, or the README's header tagline isn't the first sentence of the en-US `shortDescription`;
 - the release notes for the current `<Version>` are missing for any wording catalog, have a heading, run over 1,500 characters, or include a file for a Canadian identity.

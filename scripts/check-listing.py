@@ -48,12 +48,13 @@ from pathlib import Path
 KIT_ROOT = Path(__file__).resolve().parent.parent
 LANGUAGES = KIT_ROOT / "build" / "languages.json"
 
-# Microsoft Store limits (LIST-5). When the store changes one, change it here and in LIST-5 together.
+# Microsoft Store limits (LIST-5). When the store changes one, change it here, in
+# scripts/store/resolve-store-listing-text.ps1 and in LIST-5 together.
 FIELDS = ["title", "shortDescription", "fullDescription", "features", "keywords", "screenshotCaptions"]
 SHORT_MAX = 270
 FULL_MAX = 4000
 FEATURES_MAX, FEATURE_MAX = 20, 200
-KEYWORDS_MAX, KEYWORD_MAX, KEYWORD_WORDS_MAX = 7, 40, 21
+KEYWORDS_MAX, KEYWORD_MAX, KEYWORD_WORDS_MAX = 7, 30, 21
 CAPTIONS_MAX, CAPTION_MAX = 10, 200
 # The hero's text, drawn by devkit-store-hero on the first screenshot (D-123); the store never sees it
 # as text. The limits only catch a pasted paragraph: whether it fits is devkit-store-hero's check.

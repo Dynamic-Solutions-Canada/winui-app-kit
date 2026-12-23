@@ -1,5 +1,5 @@
 """
-Unit tests for the hero fields in scripts/check-listing.py (D-123): heroHeadline and heroSubline may
+Unit tests for the keyword length limit and the hero fields in scripts/check-listing.py (D-123): heroHeadline and heroSubline may
 sit in a listing record beside the six store fields, follow the same text rules, and are set in every
 full record or none. Standard library only; the script is loaded by path.
 """
@@ -45,6 +45,14 @@ def problems_for(records: dict) -> list[str]:
         checker = listing.Checker("Fixture", [])
         listing.check_listing(checker, path, CATALOGS, readme)
         return checker.problems
+
+
+class KeywordLimit(unittest.TestCase):
+    def test_a_keyword_may_have_30_characters_but_not_31(self):
+        records = {catalog: record(keywords=["x" * 30]) for catalog in CATALOGS}
+        self.assertEqual(problems_for(records), [])
+        records["fr-FR"] = record(keywords=["x" * 31])
+        self.assertEqual(problems_for(records), ["fr-FR.keywords 1: 31 characters, over the 30 limit"])
 
 
 class HeroFields(unittest.TestCase):
