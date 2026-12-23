@@ -42,6 +42,10 @@ on:
         description: 'Submission ID to report (status, pricing, publishing mode) without changing anything'
         type: string
         default: ''
+      check_listing:
+        description: "Show how listings.json differs from the published listing text, without changing anything"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -75,6 +79,10 @@ jobs:
       # Opt in to replace every listing's screenshots with store-assets (the hero first, then the shared
       # screenshots, captioned per locale); logos are kept. Try it first on a draft, checked in Partner Center.
       # screenshots: true
+      # Opt in to write every listing's short description, full description, features and keywords from
+      # store-assets/microsoft/listings.json. Run check_listing first to see what it would change.
+      # listing_text: true
+      check_listing: ${{ github.event_name == 'workflow_dispatch' && inputs.check_listing }}
       # An app whose build compiles in one secret names the variable its build reads, and passes the
       # secrets explicitly (not inherit) with BUILD_SECRET mapped from its own secret:
       # build_secret_env_name: 'MyBuildProperty'

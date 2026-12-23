@@ -46,6 +46,8 @@ jobs:
       # (a per-locale hero and a shared screenshot), and the package and images archived together.
       screenshots: true
       store_assets: tests/store/fixtures/store-assets
+      # Proves the listing text is planned and checked before anything is built.
+      listing_text: true
       # Proves the build secret path: a fixture value (not a secret) must reach pre_build and packaging.
       build_secret_env_name: KitDryRunBuildSecret
       pre_build: |

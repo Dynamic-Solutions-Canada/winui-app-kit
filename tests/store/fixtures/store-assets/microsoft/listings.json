@@ -6,6 +6,15 @@
       "screenshotCaptions": [
         "Everything from the tray.",
         "Settings."
+      ],
+      "shortDescription": "Does one thing well.",
+      "fullDescription": "Does one thing well.\n\nALL DAY\nFrom the tray.",
+      "features": [
+        "One thing",
+        "All day"
+      ],
+      "keywords": [
+        "one thing"
       ]
     },
     "en-CA": {
@@ -16,6 +25,15 @@
       "screenshotCaptions": [
         "Tout depuis la zone de notification.",
         "Paramètres."
+      ],
+      "shortDescription": "Fait une chose bien.",
+      "fullDescription": "Fait une chose bien.\n\nTOUTE LA JOURNÉE\nDepuis la zone de notification.",
+      "features": [
+        "Une chose",
+        "Toute la journée"
+      ],
+      "keywords": [
+        "une chose"
       ]
     }
   }

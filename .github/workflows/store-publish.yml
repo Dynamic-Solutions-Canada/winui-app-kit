@@ -58,8 +58,16 @@ on:
         description: "Replace every listing's screenshots with the app's store-assets set (hero first, then the shared screenshots, captioned per locale); off leaves the listing images alone"
         type: boolean
         default: false
+      listing_text:
+        description: "Write every listing's short description, full description, features and keywords from the app's listings.json; a field the file leaves out is left alone, and off changes no listing text"
+        type: boolean
+        default: false
+      check_listing:
+        description: "Show how the app's listings.json differs from the published listing text, without changing anything"
+        type: boolean
+        default: false
       store_assets:
-        description: "The app's store-assets folder, read when screenshots is on"
+        description: "The app's store-assets folder, read when screenshots, listing_text or check_listing is on"
         type: string
         default: 'store-assets'
       kit_path:
@@ -116,8 +124,8 @@ env:
 
 jobs:
   gate:
-    # Inspecting a submission builds and changes nothing, so it needs no gate.
-    if: inputs.inspect_draft == ''
+    # Inspecting a submission or checking the listing builds and changes nothing, so it needs no gate.
+    if: inputs.inspect_draft == '' && !inputs.check_listing
     runs-on: ubuntu-latest
     # The app's static checks and tests; the Windows compile happens in the build job.
     timeout-minutes: 30
@@ -150,7 +158,7 @@ jobs:
 
   publish:
     needs: gate
-    if: inputs.submit_draft == '' && inputs.inspect_draft == ''
+    if: inputs.submit_draft == '' && inputs.inspect_draft == '' && !inputs.check_listing
     runs-on: windows-2025
     # Two self-contained builds, bundling, the upload and the release-note verification.
     timeout-minutes: 60
@@ -245,6 +253,17 @@ jobs:
           $translated = @($notes.Locales.Keys | Where-Object { $notes.Locales[$_] -cne $notes.Default } | Sort-Object)
           Write-Output "Release notes: English for every locale$(if ($translated) { " except $($translated -join ', ')" })$(if ($notes.EnglishOnly) { ' (English-only listing)' })."
 
+      # Opt-in: the run owns the listing text. A field over the Store's limits stops here, in a dry run too.
+      - name: Check listing text
+        if: inputs.listing_text
+        shell: pwsh
+        env:
+          KIT_PATH: ${{ inputs.kit_path }}
+          STORE_ASSETS: ${{ inputs.store_assets }}
+        run: |
+          $plan = & (Join-Path $env:KIT_PATH 'scripts/store/resolve-store-listing-text.ps1') -AssetsPath $env:STORE_ASSETS
+          Write-Output "Listing text planned for $($plan.Count) locales: $(@($plan.Keys | Sort-Object) -join ', ')."
+
       - name: Run the app's steps before packaging
         if: inputs.pre_build != ''
         shell: pwsh
@@ -309,20 +328,39 @@ jobs:
           TIER: ${{ inputs.price_tier }}
           NO_COMMIT: ${{ github.event_name == 'push' || inputs.no_commit }}
           SCREENSHOTS: ${{ inputs.screenshots }}
+          LISTING_TEXT: ${{ inputs.listing_text }}
           STORE_ASSETS: ${{ inputs.store_assets }}
         run: |
           $upload = Get-Item (Join-Path (Join-Path $env:GITHUB_WORKSPACE $env:OUTPUT) $env:UPLOAD)
           $tier = if ($env:TIER) { $env:TIER } else { 'unchanged (free)' }
           $mode = if ($env:NO_COMMIT -eq 'true') { 'a draft, not committed' } else { 'committed for certification' }
           $shots = if ($env:SCREENSHOTS -eq 'true') { "replacing every listing's screenshots from $env:STORE_ASSETS" } else { 'leaving the listing images alone' }
+          $text = if ($env:LISTING_TEXT -eq 'true') { "writing the listing text from $env:STORE_ASSETS" } else { 'leaving the listing text alone' }
           @(
             '## Store publish dry run'
             ''
             "Would upload $($upload.Name) ($([math]::Round($upload.Length / 1MB, 1)) MB) to Store product $env:PRODUCT,"
-            "with the notes in $env:NOTES, price tier $tier, as $mode, $shots."
+            "with the notes in $env:NOTES, price tier $tier, as $mode, $shots and $text."
             ''
             'Stopped here: no Store CLI was installed and no token or Store API call was made.'
           ) -join "`n" >> $env:GITHUB_STEP_SUMMARY
+
+      # Before the first change to the Store: a listings.json locale the Store lacks would otherwise stop the
+      # run with a half-made draft. The report also records what this release changes in the live text.
+      - name: Compare listing text with the Store
+        if: ${{ !inputs.dry_run && inputs.listing_text }}
+        shell: pwsh
+        env:
+          KIT_PATH: ${{ inputs.kit_path }}
+          PRODUCT: ${{ inputs.store_product_id }}
+          REPAIR_DRAFT: ${{ inputs.repair_draft }}
+          STORE_ASSETS: ${{ inputs.store_assets }}
+          AZURE_AD_TENANT_ID: ${{ secrets.AZURE_AD_TENANT_ID }}
+          AZURE_AD_APPLICATION_CLIENT_ID: ${{ secrets.AZURE_AD_APPLICATION_CLIENT_ID }}
+          AZURE_AD_APPLICATION_SECRET: ${{ secrets.AZURE_AD_APPLICATION_SECRET }}
+        run: |
+          & (Join-Path $env:KIT_PATH 'scripts/store/check-store-listing-text.ps1') -AppId $env:PRODUCT -AssetsPath $env:STORE_ASSETS -SubmissionId $env:REPAIR_DRAFT -RequireEveryLocale |
+            Tee-Object -FilePath $env:GITHUB_STEP_SUMMARY -Append
 
       - name: Setup Microsoft Store CLI
         if: ${{ !inputs.dry_run }}
@@ -407,6 +445,7 @@ jobs:
           WINDOWS_BUILD_JSON: ${{ inputs.windows_build_json }}
           VERSION: ${{ steps.app.outputs.version }}
           SCREENSHOTS: ${{ inputs.screenshots }}
+          LISTING_TEXT: ${{ inputs.listing_text }}
           STORE_ASSETS: ${{ inputs.store_assets }}
           AZURE_AD_TENANT_ID: ${{ secrets.AZURE_AD_TENANT_ID }}
           AZURE_AD_APPLICATION_CLIENT_ID: ${{ secrets.AZURE_AD_APPLICATION_CLIENT_ID }}
@@ -423,6 +462,11 @@ jobs:
           # Screenshots go before the notes: they resend the package with the images in one archive.
           if ($env:SCREENSHOTS -eq 'true') {
             & (Join-Path $env:KIT_PATH 'scripts/store/set-store-screenshots.ps1') -AppId $env:PRODUCT -UploadPath (Join-Path (Join-Path $env:GITHUB_WORKSPACE $env:OUTPUT) $env:UPLOAD) -AssetsPath $env:STORE_ASSETS
+          }
+          # Always in this run, never into an earlier draft: `msstore publish` replaces a pending draft with
+          # a copy of the published submission, losing any text written into it before.
+          if ($env:LISTING_TEXT -eq 'true') {
+            & (Join-Path $env:KIT_PATH 'scripts/store/set-store-listing-text.ps1') -AppId $env:PRODUCT -UploadFileName $env:UPLOAD -AssetsPath $env:STORE_ASSETS
           }
           $output = & (Join-Path $env:KIT_PATH 'scripts/store/set-store-release-notes.ps1') -AppId $env:PRODUCT -UploadFileName $env:UPLOAD -NotesPath $env:NOTES -WindowsBuildJson $env:WINDOWS_BUILD_JSON -Commit:($env:NO_COMMIT -ne 'true')
           $output | Write-Output
@@ -448,6 +492,7 @@ jobs:
           SUBMISSION_ID: ${{ inputs.repair_draft }}
           NO_COMMIT: ${{ inputs.no_commit }}
           SCREENSHOTS: ${{ inputs.screenshots }}
+          LISTING_TEXT: ${{ inputs.listing_text }}
           STORE_ASSETS: ${{ inputs.store_assets }}
           AZURE_AD_TENANT_ID: ${{ secrets.AZURE_AD_TENANT_ID }}
           AZURE_AD_APPLICATION_CLIENT_ID: ${{ secrets.AZURE_AD_APPLICATION_CLIENT_ID }}
@@ -456,10 +501,13 @@ jobs:
           if ($env:NO_COMMIT -ne 'true') { throw 'Repairing a draft requires no_commit.' }
           $assets = if ($env:SCREENSHOTS -eq 'true') { $env:STORE_ASSETS } else { '' }
           & (Join-Path $env:KIT_PATH 'scripts/store/repair-store-draft.ps1') -AppId $env:PRODUCT -SubmissionId $env:SUBMISSION_ID -PriceId $env:TIER -UploadPath (Join-Path (Join-Path $env:GITHUB_WORKSPACE $env:OUTPUT) $env:UPLOAD) -AssetsPath $assets
+          if ($env:LISTING_TEXT -eq 'true') {
+            & (Join-Path $env:KIT_PATH 'scripts/store/set-store-listing-text.ps1') -AppId $env:PRODUCT -UploadFileName $env:UPLOAD -AssetsPath $env:STORE_ASSETS
+          }
 
   submit:
     needs: gate
-    if: inputs.submit_draft != '' && inputs.inspect_draft == ''
+    if: inputs.submit_draft != '' && inputs.inspect_draft == '' && !inputs.check_listing
     runs-on: windows-2025
     # More than the 20 minutes set-store-release-notes.ps1 waits for Microsoft, so the script always
     # reports the outcome itself; a canceled job would look like a failed submission.
@@ -492,6 +540,8 @@ jobs:
           REF_NAME: ${{ github.ref_name }}
           NO_COMMIT: ${{ inputs.no_commit }}
           DRY_RUN: ${{ inputs.dry_run }}
+          LISTING_TEXT: ${{ inputs.listing_text }}
+          STORE_ASSETS: ${{ inputs.store_assets }}
           REPAIR_DRAFT: ${{ inputs.repair_draft }}
           REPLACE_DRAFT: ${{ inputs.replace_canceled_draft }}
           FAILED_DRAFT: ${{ inputs.replace_failed_draft }}
@@ -512,10 +562,14 @@ jobs:
           if ($env:REF_TYPE -ne 'tag' -or $env:REF_NAME -ne "v$version") {
             throw "Run submit_draft on the release tag v$version (this run is on $env:REF_TYPE '$env:REF_NAME')."
           }
+          # The draft must still hold the tag's listing text before it is committed.
+          if ($env:LISTING_TEXT -eq 'true') {
+            & (Join-Path $env:KIT_PATH 'scripts/store/check-store-listing-text.ps1') -AppId $env:PRODUCT -AssetsPath $env:STORE_ASSETS -SubmissionId $env:SUBMISSION_ID -RequireMatch
+          }
           & (Join-Path $env:KIT_PATH 'scripts/store/set-store-release-notes.ps1') -AppId $env:PRODUCT -ExpectedSubmissionId $env:SUBMISSION_ID -UploadFileName "$name-$version.msixupload" -NotesPath "$env:NOTES_DIR/$version.md" -WindowsBuildJson $env:WINDOWS_BUILD_JSON -Commit
 
   inspect:
-    if: inputs.inspect_draft != ''
+    if: inputs.inspect_draft != '' && !inputs.check_listing
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -542,3 +596,31 @@ jobs:
           $report = & (Join-Path $env:KIT_PATH 'scripts/store/inspect-store-draft.ps1') -AppId $env:PRODUCT -SubmissionId $env:SUBMISSION_ID
           $report | Write-Output
           @('## Store submission', '', '```json', ($report | Out-String).Trim(), '```') -join "`n" >> $env:GITHUB_STEP_SUMMARY
+
+  check-listing:
+    if: inputs.check_listing
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          submodules: true
+
+      - name: Compare listings.json with the published listing
+        shell: pwsh
+        env:
+          KIT_PATH: ${{ inputs.kit_path }}
+          PRODUCT: ${{ inputs.store_product_id }}
+          STORE_ASSETS: ${{ inputs.store_assets }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          OTHER_OPTIONS: ${{ inputs.inspect_draft }}${{ inputs.submit_draft }}${{ inputs.repair_draft }}${{ inputs.replace_canceled_draft }}${{ inputs.replace_failed_draft }}
+          AZURE_AD_TENANT_ID: ${{ secrets.AZURE_AD_TENANT_ID }}
+          AZURE_AD_APPLICATION_CLIENT_ID: ${{ secrets.AZURE_AD_APPLICATION_CLIENT_ID }}
+          AZURE_AD_APPLICATION_SECRET: ${{ secrets.AZURE_AD_APPLICATION_SECRET }}
+        run: |
+          if ($env:OTHER_OPTIONS -or $env:DRY_RUN -eq 'true') {
+            throw 'check_listing only reads; run it without other Store options.'
+          }
+          & (Join-Path $env:KIT_PATH 'scripts/store/check-store-listing-text.ps1') -AppId $env:PRODUCT -AssetsPath $env:STORE_ASSETS |
+            Tee-Object -FilePath $env:GITHUB_STEP_SUMMARY -Append
