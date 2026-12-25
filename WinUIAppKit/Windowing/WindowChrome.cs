@@ -6,7 +6,7 @@ using static WinUIAppKit.Interop.NativeMethods;
 
 namespace WinUIAppKit.Windowing;
 
-/// <summary>A saved window position and size in physical pixels (serialized in app settings).</summary>
+/// <summary>A saved window position and size in physical pixels, and whether it was maximized (serialized in app settings).</summary>
 public sealed class WindowPlacement
 {
     /// <summary>Left edge in physical screen pixels.</summary>
@@ -20,6 +20,9 @@ public sealed class WindowPlacement
 
     /// <summary>Height in physical pixels.</summary>
     public int Height { get; set; }
+
+    /// <summary>The window was maximized; the position and size are then what it returns to when restored.</summary>
+    public bool IsMaximized { get; set; }
 }
 
 /// <summary>
@@ -120,37 +123,51 @@ public static class WindowChrome
     /// <summary>
     /// Size and position a window from saved placement, or centre it on the cursor's monitor at
     /// <paramref name="defaultWidthDip"/> × <paramref name="defaultHeightDip"/>. Saved placement that is
-    /// no longer on any monitor (a display was removed) is ignored.
+    /// no longer on any monitor (a display was removed) is ignored, except that a window left maximized is
+    /// maximized again on the monitor it now opens on.
     /// </summary>
     public static void RestorePlacement(Window window, WindowPlacement? saved, double defaultWidthDip, double defaultHeightDip)
     {
         var appWindow = AppWindowOf(window);
-        if (saved is { Width: >= 300, Height: >= 200 } && IsOnAMonitor(saved))
-        {
-            appWindow.MoveAndResize(new global::Windows.Graphics.RectInt32(saved.X, saved.Y, saved.Width, saved.Height));
-            return;
-        }
+        appWindow.MoveAndResize(saved is { Width: >= 300, Height: >= 200 } && IsOnAMonitor(saved)
+            ? new global::Windows.Graphics.RectInt32(saved.X, saved.Y, saved.Width, saved.Height)
+            : CentredOnCursorMonitor(defaultWidthDip, defaultHeightDip));
 
+        // After the move, so it fills the right monitor and Restore goes back to the size set above.
+        if (saved is { IsMaximized: true } && appWindow.Presenter is OverlappedPresenter presenter)
+        {
+            presenter.Maximize();
+        }
+    }
+
+    /// <summary>A rectangle of this size in the middle of the cursor's monitor, no larger than its work area.</summary>
+    private static global::Windows.Graphics.RectInt32 CentredOnCursorMonitor(double widthDip, double heightDip)
+    {
         GetCursorPos(out var pt);
         var (_, work, scale) = MonitorArea(MonitorFromPoint(pt, MONITOR_DEFAULTTONEAREST));
-        int width = Math.Min((int)(defaultWidthDip * scale), work.Right - work.Left);
-        int height = Math.Min((int)(defaultHeightDip * scale), work.Bottom - work.Top);
-        appWindow.MoveAndResize(new global::Windows.Graphics.RectInt32(
+        int width = Math.Min((int)(widthDip * scale), work.Right - work.Left);
+        int height = Math.Min((int)(heightDip * scale), work.Bottom - work.Top);
+        return new global::Windows.Graphics.RectInt32(
             work.Left + (work.Right - work.Left - width) / 2,
             work.Top + (work.Bottom - work.Top - height) / 2,
-            width, height));
+            width, height);
     }
 
     /// <summary>
-    /// The window's current placement, or null when it is minimized or maximized (saving those would
-    /// restore an odd normal size next time).
+    /// The window's current placement: for a maximized one, the position and size it returns to. Null when it is
+    /// minimized, or its presenter isn't overlapped, so the placement saved before stays.
     /// </summary>
     public static WindowPlacement? CapturePlacement(Window window)
     {
         var appWindow = AppWindowOf(window);
-        if (appWindow.Presenter is not OverlappedPresenter { State: OverlappedPresenterState.Restored })
+        if (appWindow.Presenter is not OverlappedPresenter presenter || presenter.State == OverlappedPresenterState.Minimized)
         {
             return null;
+        }
+
+        if (presenter.State == OverlappedPresenterState.Maximized)
+        {
+            return CaptureMaximized(Hwnd(window));
         }
 
         return new WindowPlacement
@@ -159,6 +176,29 @@ public static class WindowChrome
             Y = appWindow.Position.Y,
             Width = appWindow.Size.Width,
             Height = appWindow.Size.Height,
+        };
+    }
+
+    /// <summary>A maximized window's placement, or null when Windows doesn't say what it returns to.</summary>
+    private static WindowPlacement? CaptureMaximized(IntPtr hwnd)
+    {
+        var native = new WINDOWPLACEMENT { length = System.Runtime.InteropServices.Marshal.SizeOf<WINDOWPLACEMENT>() };
+        if (!GetWindowPlacement(hwnd, ref native))
+        {
+            return null;
+        }
+
+        // Windows gives this rectangle relative to the work area, which starts lower or further right than the
+        // monitor when the taskbar is at the top or the left.
+        var normal = native.rcNormalPosition;
+        var (bounds, work, _) = MonitorArea(MonitorFromRect(ref normal, MONITOR_DEFAULTTONEAREST));
+        return new WindowPlacement
+        {
+            X = normal.Left + work.Left - bounds.Left,
+            Y = normal.Top + work.Top - bounds.Top,
+            Width = normal.Right - normal.Left,
+            Height = normal.Bottom - normal.Top,
+            IsMaximized = true,
         };
     }
 

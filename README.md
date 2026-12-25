@@ -13,7 +13,7 @@ Shared plumbing for small WinUI 3 desktop apps that live in the system tray: the
 | Windows | `FlyoutController` | Turns a `Window` into a tray flyout: acrylic, rounded corners, placed by the taskbar, dismissed on focus loss or Esc, parked off-screen for instant reopening |
 | Windows | `OsdController` | Turns a `Window` into an on-screen display like Windows' volume popup: bottom centre, never activated, click-through, held then faded, parked off-screen for instant reappearance |
 | Windows | `ConfirmDialog` | The one yes/no confirmation: Cancel is the default button, one question per window, and "no" when the window closes |
-| Windows | `WindowChrome`, `WindowIcon`, `WindowPlacement` | Sharp window icons, saved size and position (ignored if the monitor is gone), a minimum size that follows each monitor's scaling, bring-to-front |
+| Windows | `WindowChrome`, `WindowIcon`, `WindowPlacement` | Sharp window icons, saved size, position and maximized state (the position is ignored if the monitor is gone), a minimum size that follows each monitor's scaling, bring-to-front |
 | Settings | `JsonSettingsStore<T>`, `SettingsLoadResult<T>` | Atomic JSON load/save of the app's own settings class, with a schema version, ordered migrations, backups, and first run, unreadable and reset reported apart |
 | Settings | `ProtectedStore`, `IDataProtector`, `AtomicFile` | Credentials kept outside `settings.json`, encrypted to the Windows user; atomic file replacement |
 | Startup | `StartupRegistration`, `StartupStatus`, `RunEntry` | Start with Windows for packaged (startup task) and unpackaged (Run key) builds; reports when the user (in Windows Settings) or a policy decides instead of the app; re-points a moved portable copy's entry |
