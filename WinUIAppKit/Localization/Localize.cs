@@ -144,6 +144,11 @@ public static class Localize
         }
 
         content.Content = value;
+        if (content is ComboBoxItem item)
+        {
+            ComboBoxFace.Refresh(item, value);
+        }
+
         return true;
     }
 
